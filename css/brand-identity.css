@@ -1,0 +1,32 @@
+/* v12.11: selected user-provided Banking Drill mark on website navigation only.
+   The original timed mock-test / results interface is intentionally untouched. */
+body:not(.exam-page) .topbar .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+body:not(.exam-page) .topbar .brand .brand-mark {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex: 0 0 44px;
+  display: block;
+  margin-right: 4px;
+}
+@media (max-width: 950px) {
+  body:not(.exam-page) .topbar .brand .brand-mark {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    margin-right: 2px;
+  }
+}
+@media (max-width: 600px) {
+  body:not(.exam-page) .topbar .brand .brand-mark {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    margin-right: 1px;
+  }
+}
