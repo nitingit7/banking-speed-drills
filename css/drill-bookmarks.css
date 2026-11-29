@@ -27,12 +27,12 @@ body.exam-page.bankdrills-analyse-mode .analyse-save-label{display:none}
   body.exam-page.bankdrills-analyse-mode #divHeader_id > b{flex:1 1 auto;min-width:0}
   body.exam-page.bankdrills-analyse-mode #divHeader_id .drill-bookmark{order:2;margin-left:auto!important}
   body.exam-page.bankdrills-analyse-mode #divHeader_id #q-timer{order:3;width:100%;text-align:right;margin-top:2px!important}
-  body.exam-page.bankdrills-analyse-mode .analyse-save-row{display:block}
+  body.exam-page.bankdrills-analyse-mode #divHeader_id button.drill-bookmark{display:none!important}
+  body.exam-page.bankdrills-analyse-mode .analyse-save-row{display:block!important}
 }
 
 .drill-bookmark-toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(12px);background:rgba(20,30,43,.92);color:#fff;padding:10px 14px;border-radius:10px;font:600 13px/1.3 Arial,Helvetica,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:100000;max-width:min(92vw,320px);text-align:center}
 .drill-bookmark-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-body.exam-page.bankdrills-analyse-mode .analyse-save-row{display:none;margin:0 0 8px}
 @media(max-width:767px){
   body.exam-page.bankdrills-analyse-mode .analyse-save-button{width:40px;height:36px}
   .drill-bookmark-toast{bottom:12px;font-size:12px;padding:9px 12px;max-width:88vw}
