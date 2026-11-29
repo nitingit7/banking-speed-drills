@@ -2,7 +2,7 @@
 (function(){'use strict';
   const $=id=>document.getElementById(id);
   const SYLLABUS={
-    'Quantitative Aptitude':['Number System','Simplification','Approximation','Number Series','Time and Work','Age Problems','Percentage','Permutation and Combination','HCF and LCM','Simple Interest','Time and Distance','Ratio and Proportion','Probability','Profit and Loss','Compound Interest','Average','Partnership','Data Interpretation','Data Sufficiency','Quadratic Equations','Mensuration (2D & 3D)','Boats & Streams','Mixture & Alligation','Quantity Comparison'],
+    'Quantitative Aptitude':['Number System','Simplification','Approximation','Number Series','Time and Work','Pipe & Cistern','Age Problems','Percentage','Permutation and Combination','HCF and LCM','Simple Interest','Time, Speed & Distance','Ratio and Proportion','Probability','Profit and Loss','Compound Interest','Average','Partnership','Data Interpretation','Data Sufficiency','Quadratic Equations','Algebra','Mensuration (2D & 3D)','Boats & Streams','Mixture & Alligation','Quantity Comparison'],
     'Reasoning Ability':['Box-Based Puzzle','Floor or Floor-flat-based Puzzles','Day/ Month/ Year-Based Puzzle','Comparison/Categorised/ Uncertain Puzzles Miscellaneous','Ranking and Time','Word Formation','Alphabet/ Number/ Symbol Series','Inequality','Syllogism','Order & Ranking','Coding-Decoding','Direction-sense','Blood-Relation','Circular/ Triangular/ Rectangular/ Square Seating Arrangement','Linear Seating Arrangement Puzzles'],
     'English Language':['Reading Comprehension','Cloze Test','Para Jumbles / Sentence Rearrangement / Paragraph Completion','Error Spotting / Sentence Correction','Fill in the Blanks & Vocabulary / Multiple Meaning']
   };
@@ -10,11 +10,11 @@
   // Button clicks add a group's topics; clicking an already-complete group removes them.
   const QUANT_GROUPS={
     speed:['Simplification','Approximation','Number Series','Quadratic Equations','Quantity Comparison'],
-    arithmetic:['Number System','Time and Work','Age Problems','Percentage','Permutation and Combination','HCF and LCM','Simple Interest','Time and Distance','Ratio and Proportion','Probability','Profit and Loss','Compound Interest','Average','Partnership','Mensuration (2D & 3D)','Boats & Streams','Mixture & Alligation'],
+    arithmetic:['Number System','Time and Work','Pipe & Cistern','Age Problems','Percentage','Permutation and Combination','HCF and LCM','Simple Interest','Time, Speed & Distance','Ratio and Proportion','Probability','Profit and Loss','Compound Interest','Average','Partnership','Algebra','Mensuration (2D & 3D)','Boats & Streams','Mixture & Alligation'],
     di:['Data Interpretation','Data Sufficiency']
   };
   const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-  const keyFor=(s,t)=>s==='Quantitative Aptitude'&&t==='Data Sufficiency'?'quant-data-sufficiency':slug(t);
+  const keyFor=(s,t)=>s==='Quantitative Aptitude'&&t==='Data Sufficiency'?'quant-data-sufficiency':s==='Quantitative Aptitude'&&t==='Time, Speed & Distance'?'time-and-distance':slug(t);
   const topics=Object.entries(SYLLABUS).flatMap(([subject,names],i)=>names.map((title,j)=>({subject,title,key:keyFor(subject,title),available:0,position:i*100+j})));
   let currentSubject='Quantitative Aptitude';const selected=new Set(),allocation={},allocationCustom={};let pending=null,unfinished=[];
   function banner(message,good=false){const b=$('status-banner');b.textContent=message;b.style.background=good?'#edfbf4':'#fff5de';b.style.color=good?'#116443':'#795b21'}
