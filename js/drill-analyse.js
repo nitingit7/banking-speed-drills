@@ -131,6 +131,17 @@
       // Do not derive it from the current number or expose it during an exam.
       const sourceRef=typeof q.source_ref==='string'?q.source_ref.trim():'';
       const sourceBox=create('div','analyse-source-id');
+      if(window.DrillBookmarks){
+        const saveRow=create('div','analyse-save-row');
+        const saveBtn=DrillBookmarks.badge(q.question_id,{editable:true,attempt:id,index,
+          onError:message=>{const feedback=$('bookmark-error');if(feedback)feedback.textContent='Could not change bookmark: '+message;}});
+        if(saveBtn){
+          saveBtn.classList.add('analyse-save-button');
+          saveBtn.append(create('span','analyse-save-label','Save question'));
+          saveRow.append(saveBtn);
+          sourceBox.append(saveRow);
+        }
+      }
       const reveal=create('button','analyse-source-id-show','Show Question ID');
       reveal.type='button';
       reveal.setAttribute('aria-controls','analyse-source-id-details');
