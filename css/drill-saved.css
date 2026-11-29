@@ -1,7 +1,7 @@
 /* v12 account menu & saved questions; isolated from original mock-test styles */
 #account-menu[hidden],#account-dropdown[hidden]{display:none!important}
 #account-menu{position:relative}
-#account-trigger{background:#1f435c;color:#fff;border:1px solid #6c96ae;border-radius:8px;padding:8px 12px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-weight:700}
+#account-trigger{background:#1f435c;color:#fff;border:1px solid #6c96ae;border-radius:8px;padding:7px 11px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:700;font-size:12px;line-height:1.2}
 #account-trigger:hover{background:#295979}
 #account-dropdown{position:absolute;z-index:110;right:0;top:calc(100% + 10px);min-width:240px;max-width:min(310px,92vw);background:#fff;border:1px solid #d7e2ec;border-radius:10px;color:#1b2c40;box-shadow:0 16px 45px #09263d40;padding:12px}
 .account-identity{border-bottom:1px solid #e1e8f0;padding:6px 8px 12px;margin-bottom:6px;min-width:0}
@@ -41,4 +41,4 @@ body.has-private-account #btn-unlock{display:none}
 .saved-error{color:#96352b;background:#fff3f1;border:1px solid #efc2bb;padding:10px;border-radius:8px;font-size:13px}
 #saved-remove{background:#fff;color:#a3322a;border:1px solid #e5aca8;border-radius:7px;padding:9px 12px;font-size:13px;font-weight:750;cursor:pointer}
 #saved-remove:disabled{opacity:.5;cursor:wait}
-@media(max-width:570px){.saved-row{align-items:flex-start;flex-direction:column}.saved-open{align-self:flex-end}.saved-toolbar select{display:block;margin:8px 0 0;width:100%}.saved-toolbar label{width:100%}#account-trigger{padding:7px 9px}}
+@media(max-width:570px){.saved-row{align-items:flex-start;flex-direction:column}.saved-open{align-self:flex-end}.saved-toolbar select{display:block;margin:8px 0 0;width:100%}.saved-toolbar label{width:100%}#account-trigger{padding:6px 8px;font-size:11px}}
