@@ -58,3 +58,20 @@
 .resume-error{color:#b42318;background:#fff3f1;border:1px solid #f0c5bf;padding:9px 10px;border-radius:7px;font-size:12px}
 .resume-error[hidden]{display:none}
 @media(max-width:600px){.resume-heading{align-items:flex-start;flex-direction:column}.resume-cancel-all{width:100%;min-height:40px}}
+
+/* v11.7: Quantitative Aptitude topic-group shortcuts only. */
+.quant-quick-groups{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 0 14px}
+.quant-quick-groups[hidden]{display:none!important}
+.quant-quick-label{font-size:12px;font-weight:700;color:#62798c;white-space:nowrap}
+.quant-quick-buttons{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.quant-group-btn{border:1px solid #ccdce9;border-radius:7px;background:#f8fbfe;color:#236287;font-size:12px;font-weight:700;line-height:1.3;min-height:35px;padding:8px 12px;cursor:pointer}
+.quant-group-btn:hover{border-color:#147eb3;background:#eaf5fc}
+.quant-group-btn.active{border-color:#147eb3;background:#e7f3fb;color:#0f668f}
+.quant-group-btn:focus-visible{outline:2px solid #147eb3;outline-offset:2px}
+#skipped-topics-warning[hidden]{display:none}
+@media(max-width:600px){
+  .quant-quick-groups{display:block}
+  .quant-quick-label{display:block;margin-bottom:7px}
+  .quant-quick-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}
+  .quant-group-btn{width:100%;padding:9px 4px;min-width:0}
+}
