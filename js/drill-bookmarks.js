@@ -50,6 +50,11 @@ window.DrillBookmarks=(()=>{
   function badge(questionId,options={}){
     if(!questionId)return null;
     const editable=!!options.editable;
+    // Live mock tests must have no bookmark indicator, including when an
+    // older cached exam controller asks for a read-only badge.
+    // Completed-attempt Analyse always uses editable:true after setting its
+    // bankdrills-analyse-mode class and retains full bookmark functionality.
+    if(!editable&&!document.body.classList.contains('bankdrills-analyse-mode'))return null;
     const el=document.createElement(editable?'button':'span');
     el.className='drill-bookmark'+(editable?' drill-bookmark-button':' drill-bookmark-readonly');
     if(editable)el.type='button';
