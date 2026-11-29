@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Speed Drills | Banking Practice Hub</title><meta name="description" content="Create protected, timed banking exam speed drills by subject and topic."><link rel="stylesheet" href="css/drill-home.css?v=11_7"><link rel="stylesheet" href="css/mobile-responsive.css?v=7">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Speed Drills | Banking Practice Hub</title><meta name="description" content="Create protected, timed banking exam speed drills by subject and topic."><link rel="stylesheet" href="css/drill-home.css?v=11_8"><link rel="stylesheet" href="css/mobile-responsive.css?v=7">
     <link rel="stylesheet" href="css/mobile-fixes-v8.css?v=10_3"></head>
 <body>
 <header class="topbar"><div class="shell top-shell"><a class="brand" href="index.html">BANKING <span>DRILLS</span><small>Practice Hub</small></a><nav class="site-nav" aria-label="Main navigation"><a href="index.html" class="nav-item active" aria-current="page">Speed Drills</a><a href="performance.html" class="nav-item">Performance</a></nav><div class="top-actions"><span class="user-label" id="connection-state">Private practice space</span><button type="button" id="btn-unlock">Connect VM</button></div></div></header>
@@ -13,8 +13,7 @@
   <div class="quant-quick-buttons">
     <button type="button" class="quant-group-btn" data-quant-group="speed" aria-pressed="false" title="Simplification, Approximation, Number Series, Quadratic Equations">Speed Test</button>
     <button type="button" class="quant-group-btn" data-quant-group="arithmetic" aria-pressed="false" title="Select all Arithmetic topics">Arithmetic</button>
-    <button type="button" class="quant-group-btn" data-quant-group="di" aria-pressed="false" title="Data Interpretation">DI</button>
-    <button type="button" class="quant-group-btn" data-quant-group="analysis" aria-pressed="false" title="Data Sufficiency">Data Analysis</button>
+    <button type="button" class="quant-group-btn" data-quant-group="di" aria-pressed="false" title="Select Data Interpretation and Data Sufficiency">DI &amp; Data Sufficiency</button>
   </div>
 </div>
 <div class="topic-grid" id="topic-list" aria-live="polite"></div>
@@ -28,5 +27,5 @@
 <footer class="foot">Banking Speed Drills · Questions, answers, timing and attempt records remain on your private VM.</footer></main>
 <div class="modal" id="unlock-modal" role="dialog" aria-modal="true" aria-labelledby="unlock-title"><div class="modal-box"><h2 id="unlock-title">Unlock private practice</h2><p class="hint">One-time connection on each device using your VM member credentials. No public registration.</p><form id="unlock-form"><label for="unlock-email">Account email<input type="email" id="unlock-email" required autocomplete="username" placeholder="Your VM member email"></label><label for="unlock-password">Password<input type="password" id="unlock-password" required autocomplete="current-password" placeholder="Private password"></label><div class="form-error" id="unlock-error"></div><div class="actions"><button class="secondary" type="button" id="close-unlock">Cancel</button><button class="primary" type="submit" id="submit-unlock">Connect & Sync</button></div></form></div></div>
 <div class="modal" id="start-modal" role="dialog" aria-modal="true" aria-labelledby="start-title"><div class="modal-box"><h2 id="start-title">Ready to start?</h2><div id="start-summary" class="start-summary"></div><p class="hint">Your timer begins after you accept the instructions and select “I am ready to begin”. Closing the browser does not pause the timer.</p><p class="start-warning" id="skipped-topics-warning" role="status" hidden></p><p class="start-warning" id="unfinished-warning" hidden></p><div class="form-error" id="start-error"></div><div class="actions"><button class="secondary" id="cancel-start" type="button">Back</button><button class="primary" id="confirm-start" type="button">Start drill now</button></div></div></div>
-<script src="config.js"></script><script src="js/drill-api.js?v=12"></script><script src="js/drill-home.js?v=17"></script>
+<script src="config.js"></script><script src="js/drill-api.js?v=12"></script><script src="js/drill-home.js?v=19"></script>
 </body></html>

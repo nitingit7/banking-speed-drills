@@ -74,4 +74,6 @@
   .quant-quick-label{display:block;margin-bottom:7px}
   .quant-quick-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}
   .quant-group-btn{width:100%;padding:9px 4px;min-width:0}
+  /* Three quick groups: keep the combined DI/Data Sufficiency action readable on phones. */
+  .quant-quick-buttons .quant-group-btn:last-child:nth-child(odd){grid-column:1/-1}
 }
