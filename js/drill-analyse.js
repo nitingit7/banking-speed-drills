@@ -117,13 +117,18 @@
         reattemptAnswer:reAnswer||null,qElapsed:0,originalTimeSpent:0
       });
     }catch(err){message('Unable to display this question: '+err.message);return;}
-    // Saved question indicator belongs to this underlying question ID, not
-    // the attempt number; the VM guarantees that cross-attempt IDs stay stable.
+    // A single bookmark control per reviewed question. The completed-result API
+    // supplies its immutable PocketBase question ID. Place the same control in
+    // the source toolbar on phones, where the mobile font-size controls would
+    // otherwise cover the far-right portion of the question header.
     const header=$('divHeader_id');
-    if(header&&window.DrillBookmarks){
-      const badge=DrillBookmarks.badge(q.question_id,{editable:true,attempt:id,index,
-        onError:message=>{const feedback=$('bookmark-error');if(feedback)feedback.textContent='Could not change bookmark: '+message;}});
-      if(badge){const timer=$('q-timer');header.insertBefore(badge,timer||null);}
+    const questionId=q.question_id||q.questionId||q.id||data.question_ids?.[index]||'';
+    const bookmark=window.DrillBookmarks?.badge(questionId,{editable:true,attempt:id,index,
+      onError:message=>{const feedback=$('bookmark-error');if(feedback)feedback.textContent='Could not change bookmark: '+message;}})||null;
+    if(bookmark)bookmark.classList.add('analyse-bookmark-control');
+    const compactBookmark=window.matchMedia('(max-width:767px)').matches;
+    if(bookmark&&header&&!compactBookmark){
+      const timer=$('q-timer');header.insertBefore(bookmark,timer||null);
     }
     const host=$('quesAnsContent');
     if(host){
@@ -131,17 +136,6 @@
       // Do not derive it from the current number or expose it during an exam.
       const sourceRef=typeof q.source_ref==='string'?q.source_ref.trim():'';
       const sourceBox=create('div','analyse-source-id');
-      if(window.DrillBookmarks){
-        const saveRow=create('div','analyse-save-row');
-        const saveBtn=DrillBookmarks.badge(q.question_id,{editable:true,attempt:id,index,
-          onError:message=>{const feedback=$('bookmark-error');if(feedback)feedback.textContent='Could not change bookmark: '+message;}});
-        if(saveBtn){
-          saveBtn.classList.add('analyse-save-button');
-          saveBtn.append(create('span','analyse-save-label','Save question'));
-          saveRow.append(saveBtn);
-          sourceBox.append(saveRow);
-        }
-      }
       const reveal=create('button','analyse-source-id-show','Show Question ID');
       reveal.type='button';
       reveal.setAttribute('aria-controls','analyse-source-id-details');
@@ -187,7 +181,9 @@
         feedback.textContent=copied?'Copied!':'Clipboard unavailable. Please copy the displayed ID manually.';
       });
       details.append(sourceLabel,sourceValue,copy,feedback);
-      sourceBox.append(reveal,details);
+      sourceBox.append(reveal);
+      if(bookmark&&compactBookmark)sourceBox.append(bookmark);
+      sourceBox.append(details);
       const bookmarkFeedback=create('div','analyse-bookmark-error');bookmarkFeedback.id='bookmark-error';
       bookmarkFeedback.setAttribute('role','alert');sourceBox.append(bookmarkFeedback);
       host.insertBefore(sourceBox,host.firstChild);
