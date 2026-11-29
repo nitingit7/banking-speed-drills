@@ -95,6 +95,7 @@
   }
   function render(){
     if(!data)return;
+    const oldError=$('bookmark-error');if(oldError)oldError.remove();
     if(!currentAvailable()){
       const next=firstMatch();if(next>=0){index=next;}else{
         const left=document.querySelector('.leftDiv');
@@ -116,6 +117,14 @@
         reattemptAnswer:reAnswer||null,qElapsed:0,originalTimeSpent:0
       });
     }catch(err){message('Unable to display this question: '+err.message);return;}
+    // Saved question indicator belongs to this underlying question ID, not
+    // the attempt number; the VM guarantees that cross-attempt IDs stay stable.
+    const header=$('divHeader_id');
+    if(header&&window.DrillBookmarks){
+      const badge=DrillBookmarks.badge(q.question_id,{editable:true,attempt:id,index,
+        onError:message=>{const feedback=$('bookmark-error');if(feedback)feedback.textContent='Could not change bookmark: '+message;}});
+      if(badge){const timer=$('q-timer');header.insertBefore(badge,timer||null);}
+    }
     const host=$('quesAnsContent');
     if(host){
       // Source ID is intentionally revealed only in completed-attempt Analyse.
@@ -168,6 +177,8 @@
       });
       details.append(sourceLabel,sourceValue,copy,feedback);
       sourceBox.append(reveal,details);
+      const bookmarkFeedback=create('div','analyse-bookmark-error');bookmarkFeedback.id='bookmark-error';
+      bookmarkFeedback.setAttribute('role','alert');sourceBox.append(bookmarkFeedback);
       host.insertBefore(sourceBox,host.firstChild);
       const qi=create('div');addImg(q.question_image_data,'Question image',qi);
       if(qi.childElementCount)host.insertBefore(qi,host.children[1]||null);
@@ -292,7 +303,9 @@
     try{
       data=await DrillAPI.result(id);
       if(!Array.isArray(data.review)||!data.review.length)throw Error('No completed question review was returned');
-      setScreen();render();
+      setScreen();
+      if(window.DrillBookmarks)await DrillBookmarks.load(id).catch(()=>{});
+      render();
     }catch(e){setScreen();message('Could not open analysis: '+e.message);}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

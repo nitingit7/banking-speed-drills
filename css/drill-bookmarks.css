@@ -1,0 +1,17 @@
+/* v12: bookmark indicator only; original TCS exam styling remains untouched. */
+body.exam-page #divHeader_id .drill-bookmark{width:25px;height:26px;display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;color:#8997a6;margin:0 6px 0 auto;background:transparent;border:1px solid transparent;border-radius:5px;box-sizing:border-box}
+body.exam-page #divHeader_id .drill-bookmark svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+body.exam-page #divHeader_id .drill-bookmark.is-saved{color:#167db5}
+body.exam-page #divHeader_id .drill-bookmark.is-saved svg{fill:currentColor}
+body.exam-page #divHeader_id button.drill-bookmark{cursor:pointer;border-color:#e5eaf0}
+body.exam-page #divHeader_id button.drill-bookmark:hover{background:#eaf5fc;border-color:#b9d8ee}
+body.exam-page #divHeader_id button.drill-bookmark:disabled{opacity:.6;cursor:wait}
+body.exam-page #divHeader_id{display:flex!important;align-items:center;gap:4px;min-width:0}
+body.exam-page #divHeader_id > b{margin-right:auto;min-width:0}
+body.exam-page #divHeader_id .drill-bookmark+ .drill-question-time,
+body.exam-page.bankdrills-analyse-mode #divHeader_id .drill-bookmark~#q-timer{margin-left:0!important;float:none!important}
+@media(max-width:767px){
+  body.exam-page #screen-exam #divHeader_id{padding-right:8px!important}
+  body.exam-page #divHeader_id .drill-bookmark{width:23px;height:23px;margin-right:0;margin-left:0}
+  body.exam-page #divHeader_id .drill-bookmark svg{width:15px;height:15px}
+}

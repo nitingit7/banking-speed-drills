@@ -89,6 +89,7 @@
   }
   async function refresh(){
     loginGate();
+    window.DrillAccountMenu?.refresh();
     if(!DrillAPI.auth()){
       unfinished=[];drawResume();$('status-banner').hidden=true;
       return;

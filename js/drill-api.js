@@ -20,9 +20,15 @@ window.DrillAPI = (() => {
   async function unlock(identity,password){
     const d=await request('/api/collections/drill_members/auth-with-password',{method:'POST',body:{identity,password},publicCall:true});
     if(!d.token||!d.record?.id)throw new Error('Login was not accepted');
-    saveAuth({token:d.token,memberId:d.record.id,displayName:d.record.display_name||'Candidate'});return auth();
+    saveAuth({token:d.token,memberId:d.record.id,displayName:d.record.display_name||'Candidate',email:d.record.email||identity});return auth();
   }
   const api={base,auth,unlock,signOut,request,
+    account:()=>request('/api/bankdrills/me'),
+    savedStatus:(attempt)=>request('/api/bankdrills/saved-questions/status?attempt='+encodeURIComponent(attempt)),
+    saveQuestion:(attempt,index)=>request('/api/bankdrills/saved-questions/save',{method:'POST',body:{attempt_id:attempt,index}}),
+    removeSavedQuestion:(questionId)=>request('/api/bankdrills/saved-questions/remove',{method:'POST',body:{question_id:questionId}}),
+    savedQuestions:(page=1,subject='all')=>request('/api/bankdrills/saved-questions?page='+encodeURIComponent(page)+'&subject='+encodeURIComponent(subject)),
+    savedQuestion:(id)=>request('/api/bankdrills/saved-questions/'+encodeURIComponent(id)),
     catalog:()=>request('/api/bankdrills/catalog'),
     attempts:()=>request('/api/bankdrills/attempts'),
     unfinished:()=>request('/api/bankdrills/attempts/unfinished'),

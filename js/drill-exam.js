@@ -333,7 +333,9 @@
       const b=create('b',null,'Question No. '+(state.current_index-sectionInfo().start+1));
       const qt=create('span','drill-question-time');qt.id='drill-question-time';
       qt.setAttribute('role','timer');qt.setAttribute('aria-label','Time spent on current question');
-      hdr.append(b,qt);
+      hdr.append(b);
+      if(window.DrillBookmarks&&q.id){const bookmark=DrillBookmarks.badge(q.id);if(bookmark)hdr.append(bookmark);}
+      hdr.append(qt);
     }
     setQuestionClock();
     host.replaceChildren();
@@ -419,6 +421,7 @@
   function activate(){
     if(!started)configureExam();
     showScreen('exam');render();tick();
+    if(window.DrillBookmarks)DrillBookmarks.load(attemptId).catch(()=>{});
     // A newly opened/resumed tab starts a fresh foreground observation. Do not
     // assign dormant time from an abandoned device to this question.
     DrillAPI.heartbeat(attemptId,true,!newAttempt).then(snap=>{
