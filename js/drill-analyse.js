@@ -77,7 +77,6 @@
   function setNavigation(){
     const matches=data.review.map((_,i)=>i).filter(i=>matching(i));
     const pos=matches.indexOf(index);
-    for(const key of ['previousBtn','previousBtnMbl'])if($(key))$(key).disabled=pos<=0;
     if($('btnAnalyseNext'))$('btnAnalyseNext').disabled=pos<0||pos>=matches.length-1;
   }
   function move(step){
@@ -257,7 +256,7 @@
     for(const key of ['btnAnalyseBackResult']){
       const b=$(key);if(b){b.href='result.html?attempt='+encodeURIComponent(id);b.style.display='inline-block';}
     }
-    for(const key of ['previousBtn','previousBtnMbl','btnAnalyseNext'])if($(key))$(key).style.display='inline-block';
+    if($('btnAnalyseNext'))$('btnAnalyseNext').style.display='inline-block';
     if($('analyse-filter-container'))$('analyse-filter-container').style.display='block';
     const sel=$('analyse-filter-select');if(sel){
       const hasVisit=data.review.every(q=>typeof q.visited==='boolean');
@@ -271,7 +270,6 @@
       }
       sel.value='all';sel.onchange=()=>setFilter(sel.value);
     }
-    for(const key of ['previousBtn','previousBtnMbl'])$(key)?.addEventListener('click',()=>move(-1));
     $('btnAnalyseNext')?.addEventListener('click',()=>move(1));
     $('btn-close-image-lightbox')?.addEventListener('click',closeImage);
     $('modal-image-lightbox')?.addEventListener('click',e=>{if(e.target===$('modal-image-lightbox'))closeImage();});

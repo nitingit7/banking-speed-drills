@@ -39,7 +39,7 @@
     <link rel="stylesheet" href="css/livefeed.css?v=20261018_125625">
     <link rel="stylesheet" href="css/editor.css?v=20261018_125625">
     <link rel="stylesheet" href="css/extras.css?v=20261018_125625">
-    <link rel="stylesheet" href="css/mobile-responsive.css?v=7">
+    <link rel="stylesheet" href="css/mobile-responsive.css?v=11_6">
     <link rel="stylesheet" href="css/mobile-fixes-v8.css?v=9">
     <link rel="stylesheet" href="css/source-reference-v10.css?v=10_1">
     <link rel="stylesheet" href="css/question-time-v11.css?v=11_1">
@@ -1351,7 +1351,7 @@
 								</div>
 								
 								<div class="save_buttoncontainer" style="margin-right: 255px; margin-left: 1px;">                                      
-									<input type="button" id="reset" class="tempBtnClass langLabel progrmngBtn btn btn-primary auditlog reset" value="Reset" style="display: none;" lang="en"> <input type="button" id="saveProgram" class="progrmngBtn langLabel tempBtnClass btn btn-primary auditlogSaveAndNext auditlog saveProgram" value="Next" style="display: none" lang="en"> <input type="button" id="previousBtnGroup" class="tempBtnClass langLabel btn btn-primary auditlog previousBtnGroup" value="Previous" style="display: none; pointer-events: none; opacity: 0.5;" lang="en"> <input type="button" id="previousBtn" class="tempBtnClass langLabel btn btn-primary auditlog previousBtn btnEnabled" value="Previous" style="display: none; pointer-events: none; opacity: 0.5;" lang="en"> <input type="button" id="btnAnalyseNext" class="btn btn-primary btnEnabled" value="Next" style="display: none; margin-left: 5px;"> <a href="result.html" id="btnAnalyseBackResult" class="btn btn-primary btnEnabled" style="display: none; margin-left: 5px; text-decoration: none; line-height: 37px; padding: 0 14px;">Back to Results</a> <input type="button" style="margin-left: 5px; display: none; line-height: 33px" id="savenextGroup" class="groupBtn btn langLabel tempBtnClass btn-primary-save btnEnabled auditlog savenextGroup" value="Save &amp; Next" lang="en"> <input type="button" style="margin-left: 5px; display: none; line-height: 33px" id="optionselectionButton" class="btn tempBtnClass langLabel btnEnabled auditlog optionselectionButton" value="Next" lang="en"> <input type="button" style="margin-left: 5px; display: none; line-height: 33px" class="actionBtn flagButton" id="flagBtn" value=""><input type="button" style="margin-left: 5px; line-height: 33px;" id="savenext" class="normalBtn tempBtnClass btn btn-primary-save langLabel btnEnabled auditlog savenext" value="Save &amp; Next" lang="en">
+									<input type="button" id="reset" class="tempBtnClass langLabel progrmngBtn btn btn-primary auditlog reset" value="Reset" style="display: none;" lang="en"> <input type="button" id="saveProgram" class="progrmngBtn langLabel tempBtnClass btn btn-primary auditlogSaveAndNext auditlog saveProgram" value="Next" style="display: none" lang="en">   <input type="button" id="btnAnalyseNext" class="btn btn-primary btnEnabled" value="Next" style="display: none; margin-left: 5px;"> <a href="result.html" id="btnAnalyseBackResult" class="btn btn-primary btnEnabled" style="display: none; margin-left: 5px; text-decoration: none; line-height: 37px; padding: 0 14px;">Back to Results</a> <input type="button" style="margin-left: 5px; display: none; line-height: 33px" id="savenextGroup" class="groupBtn btn langLabel tempBtnClass btn-primary-save btnEnabled auditlog savenextGroup" value="Save &amp; Next" lang="en"> <input type="button" style="margin-left: 5px; display: none; line-height: 33px" id="optionselectionButton" class="btn tempBtnClass langLabel btnEnabled auditlog optionselectionButton" value="Next" lang="en"> <input type="button" style="margin-left: 5px; display: none; line-height: 33px" class="actionBtn flagButton" id="flagBtn" value=""><input type="button" style="margin-left: 5px; line-height: 33px;" id="savenext" class="normalBtn tempBtnClass btn btn-primary-save langLabel btnEnabled auditlog savenext" value="Save &amp; Next" lang="en">
 									
 										
 										 
@@ -1434,16 +1434,11 @@
 						</div>
                                
 						<div id="save_buttoncontainer_mob_id" class="save_buttoncontainer" style="margin-right: 255px; margin-left: 1px;">
-							<div class="save_buttoncontainer_prev_grp"><input type="button" tabindex="0" class="btn btn-primary langLabel skip-btn auditlog previousBtnGroup" id="previousBtnGroupMbl" value="Previous" style="display: none" lang="en">
-								<em id="prevBtnGrpIlearn" class="perviousOptionIcon previousBtnGroup btnEnabled" style="display: none;"></em>
-								</div>
+							
 								<div class="save_buttoncontainer_review_grp">
 							    <button tabindex="-1" class="cricleImageMobEle mobTopSaveBtn underreviewGrp" id="mobMoreOptionsBtnActionGrp" value="Mark for Review &amp; Next" style="display: none;"><em class="moreOptionsIcon"></em></button>
 								<input type="button" tabindex="0" id="underreviewGrpMb1" class="btn btn-primary auditlog langLabel underreviewGrp" value="Mark for Review &amp; Next" style="display: none;" lang="en"></div>
-							<div class="save_buttoncontainer_prev"><input type="button" tabindex="0" style="display: none; margin-left: 1%">
-							<input type="button" class="btn btn-primary langLabel skip-btn auditlog previousBtn btnEnabled" id="previousBtnMbl" value="Previous" style="display: none;" lang="en">
-								<em id="prevBtnIlearn" class="perviousOptionIcon previousBtn btnEnabled" style="display: none;"></em>
-								</div><div class="save_buttoncontainer_review"> 
+							<div class="save_buttoncontainer_review"> 
 								<button tabindex="-1" class="cricleImageMobEle mobTopSaveBtn underreview" id="mobMoreOptionsBtnAction" value="Mark for Review &amp; Next"><em class="moreOptionsIcon"></em></button>
 								<input type="button" tabindex="0" class="normalBtn langLabel btn btn-primary auditlog underreview" id="underreviewMbl" value="Mark for Review &amp; Next" style="" lang="en"><input id="optionselectionButtonMb1" tabindex="0" type="button" style="margin-left: 5px; display: none; line-height: 33px" class="btn btnEnabled langLabel auditlog optionselectionButton" value="Next" lang="en">  </div><div class="save_buttoncontainer_compile"><input type="button" tabindex="0" class="progrmngBtn btn langLabel btn-primary reset-btn auditlog compileCodeBtn" value="Compile" style="display: none;" lang="en"></div>
 							<div class="save_buttoncontainer_submit_code"><input type="button" tabindex="0" class="progrmngBtn langLabel btn btn-primary auditlog submitCodeBtn btnEnabled" value="Submit Code" style="display: none;" lang="en"></div>
@@ -1562,8 +1557,8 @@
     <script src="js/timer.js?v=4"></script>
     <script src="js/renderer.js?v=4"></script>
     <script src="js/security.js"></script>
-    <script src="js/drill-exam.js?v=11_4"></script>
-    <script src="js/drill-analyse.js?v=11_1"></script>
+    <script src="js/drill-exam.js?v=11_6"></script>
+    <script src="js/drill-analyse.js?v=11_6"></script>
     <script src="js/mobile-palette.js?v=7"></script>
     <script src="js/mobile-ux-v8.js?v=8"></script>
 </body>

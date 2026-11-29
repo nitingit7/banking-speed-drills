@@ -113,7 +113,7 @@
       const cell=create('td',null,v);cell.style.cssText='padding:10px;border:1px solid #9faebe;font-weight:700;background:#f3f8fc';total.append(cell)
     }rows.append(total);table.append(rows);decl.append(table);
     const scoring=create('p',null,'Marking: +1 for correct, −0.25 for incorrect, 0 for unanswered.');decl.append(scoring);
-    const directions=create('p',null,'You can navigate freely within the current subject using the palette or Previous button. Once you submit a subject, or its time runs out, it is locked and you move to the next subject. Subject order is randomized by the VM.');decl.append(directions);
+    const directions=create('p',null,'You can navigate within the current subject using the question palette. Once you submit a subject, or its time runs out, it is locked and you move to the next subject. Subject order is randomized by the VM.');decl.append(directions);
     const timerNote=create('p',null,isResume?'This test was started earlier. Its server clock has been running continuously, including while your browser was closed.':'Your VM starts the first section timer only after you click “I am ready to begin”. Each section has its own countdown. All timers continue even if you close the browser.');
     timerNote.style.cssText='margin-top:14px;font-weight:600';decl.append(timerNote);
   }
@@ -242,7 +242,6 @@
     for(const key of ['clearResponse','clearResponseMbl'])$(key)?.addEventListener('click',()=>{selectors('input[name=drill_option]',el=>el.checked=false);saveChoice(null)});
     for(const key of ['underreview','underreviewMbl'])$(key)?.addEventListener('click',()=>advance(true));
     for(const key of ['savenext','savenextMbl'])$(key)?.addEventListener('click',()=>advance(false));
-    for(const key of ['previousBtn','previousBtnMbl'])$(key)?.addEventListener('click',()=>navigateTo(state?.current_index-1));
     selectors('.collapse_icon',el=>el.addEventListener('click',()=>setPaletteCollapsed(true)));
     selectors('.expand_icon, #showdet',el=>el.addEventListener('click',()=>setPaletteCollapsed(false)));
     if(sessionStorage.getItem('bankdrills_palette_collapsed')==='1')setPaletteCollapsed(true);
@@ -263,8 +262,6 @@
     const type=$('questiontype-details_id');if(type){const label=type.querySelector('.questionType');if(label){const rest=type.lastChild;if(rest?.nodeType===3)rest.textContent='MCQ';}else type.textContent='Question Type: MCQ'}
     setText('.negativeMarks~font','0.25');
     if($('q-timer'))$('q-timer').style.display='none';
-    // Restore the original Previous controls; backend now permits navigation.
-    for(const key of ['previousBtn','previousBtnMbl']){const b=$(key);if(b){b.style.display='inline-block';b.style.pointerEvents='auto';b.style.opacity='1'}}
     const extras=create('style');extras.id='bankdrills-data-only-css';
     extras.textContent='\n.drill-question-image { max-width:100%;max-height:400px;object-fit:contain;cursor:zoom-in;display:block;margin:7px 0 }\n.drill-text-question { white-space:pre-wrap }\n';
     document.head.append(extras);
@@ -307,7 +304,6 @@
     const s={answered:0,notanswered:0,notvisited:0,marked:0,markedanswered:0};
     for(const st of (state.statuses||[]).slice(stStart,stEnd)){if(st==='answered')s.answered++;else if(st==='not-answered')s.notanswered++;else if(st==='marked')s.marked++;else if(st==='answered-marked')s.markedanswered++;else s.notvisited++}
     setText('.answeredCount',s.answered);setText('.notAnsweredCount',s.notanswered);setText('.notVisitedCount',s.notvisited);setText('.markedCount',s.marked);setText('.markedAnsweredCount',s.markedanswered);
-    for(const key of ['previousBtn','previousBtnMbl']){const b=$(key);if(b){b.disabled=state.current_index<=stStart;b.style.opacity=b.disabled?'.45':'1'}}
   }
   async function navigateTo(index){
     const sec=sectionInfo();if(busy||!state||state.status!=='active'||!Number.isInteger(index)||index<sec.start||index>=sec.start+sec.count||index===state.current_index)return;
