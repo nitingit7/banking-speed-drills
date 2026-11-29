@@ -6,6 +6,12 @@
  const allowed=['all','Quantitative Aptitude','Reasoning Ability','English Language'];
  if(!allowed.includes(subject))subject='all';
  function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=String(text);return x}
+
+ function previewText(text,max=100){
+   const t=(text||'').replace(/\s+/g,' ').trim();
+   if(!t)return '[Question figure]';
+   return t.length>max?t.slice(0,max).trimEnd()+'.......':t;
+ }
  function status(message,error=false){const x=$('saved-status');x.hidden=!message;x.textContent=message||'';x.className=error?'saved-error':'notice'}
  function validImage(uri){return typeof uri==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(uri)}
  function addImage(host,uri,alt){if(!validImage(uri))return;const im=el('img','saved-figure');im.src=uri;im.alt=alt;im.loading='lazy';host.append(im)}
@@ -21,7 +27,7 @@
      if(!data.items?.length){$('saved-list').append(el('p','hint','Open Analyse on a completed mock test and click the bookmark icon to save important questions.'))}
      for(const q of data.items||[]){
        const row=el('article','saved-row'),body=el('div');
-       body.append(el('h3','',q.question_text?.trim()||'[Question figure]'));
+       body.append(el('h3','',previewText(q.question_text,100)));
        const meta=el('div','saved-row-meta',q.subject+' · '+q.topic+' · Saved '+new Date(q.created).toLocaleDateString('en-IN'));body.append(meta);
        const open=el('a','saved-open','Open question');open.href='saved-questions.html?id='+encodeURIComponent(q.id)+'&subject='+encodeURIComponent(subject)+'&page='+page;
        row.append(body,open);$('saved-list').append(row);

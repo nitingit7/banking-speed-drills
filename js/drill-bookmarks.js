@@ -24,6 +24,23 @@ window.DrillBookmarks=(()=>{
     }).finally(()=>{if(currentAttempt===attempt)loading=null});
     return loading;
   }
+
+  let toastTimer=null,toastNode=null;
+  function toast(message){
+    try{
+      if(!toastNode){
+        toastNode=document.createElement('div');
+        toastNode.className='drill-bookmark-toast';
+        toastNode.setAttribute('role','status');
+        toastNode.setAttribute('aria-live','polite');
+        document.body.append(toastNode);
+      }
+      toastNode.textContent=message;
+      toastNode.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer=setTimeout(()=>{toastNode&&toastNode.classList.remove('show')},1600);
+    }catch(_e){}
+  }
   function glyph(){
     const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
@@ -43,10 +60,12 @@ window.DrillBookmarks=(()=>{
         if(el.disabled)return;
         el.disabled=true;
         try{
-          if(saved.has(questionId))await DrillAPI.removeSavedQuestion(questionId);
+          const removing=saved.has(questionId);
+          if(removing)await DrillAPI.removeSavedQuestion(questionId);
           else await DrillAPI.saveQuestion(options.attempt,options.index);
-          if(saved.has(questionId))saved.delete(questionId);else saved.add(questionId);
+          if(removing)saved.delete(questionId);else saved.add(questionId);
           loaded=true;update();
+          toast(removing?'Question is Unsaved':'Question is Saved');
         }catch(err){
           el.title='Bookmark not changed: '+err.message;
           options.onError?.(err.message);
