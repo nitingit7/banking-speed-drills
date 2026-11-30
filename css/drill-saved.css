@@ -42,3 +42,6 @@ body.has-private-account #btn-unlock{display:none}
 #saved-remove{background:#fff;color:#a3322a;border:1px solid #e5aca8;border-radius:7px;padding:9px 12px;font-size:13px;font-weight:750;cursor:pointer}
 #saved-remove:disabled{opacity:.5;cursor:wait}
 @media(max-width:570px){.saved-row{align-items:flex-start;flex-direction:column}.saved-open{align-self:flex-end}.saved-toolbar select{display:block;margin:8px 0 0;width:100%}.saved-toolbar label{width:100%}#account-trigger{padding:6px 8px;font-size:11px}}
+
+/* Admin link is never exposed until the VM confirms admin access. */
+#account-admin-link[hidden]{display:none!important}

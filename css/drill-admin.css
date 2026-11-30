@@ -1,0 +1,24 @@
+/* v12.13: administrator-only topic counts; no exam-screen styling changes. */
+#admin-content[hidden]{display:none!important}
+.admin-hero{padding-bottom:18px}
+.admin-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:4px 0 20px}
+.admin-stat{border:1px solid #dce6ef;background:#fff;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.admin-stat strong{font-size:27px;color:#183a56;font-weight:800;font-variant-numeric:tabular-nums}
+.admin-stat span{font-size:12px;color:#637b8d}
+.admin-panel-heading{display:flex;align-items:flex-start;gap:15px;justify-content:space-between}
+.admin-panel-heading h2{margin:0 0 6px}
+.admin-panel-heading p{margin:0}
+.admin-subject-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 15px}
+.admin-tab{border:1px solid #c5d8e6;background:#f7fbfe;color:#1b6086;border-radius:8px;padding:9px 12px;cursor:pointer;font:700 12px Arial,Helvetica,sans-serif}
+.admin-tab.selected{border-color:#147eb3;background:#e7f4fc;color:#125d88}
+.admin-tab:focus-visible{outline:2px solid #147eb3;outline-offset:2px}
+.admin-table-wrap{overflow-x:auto}
+.admin-table{border-collapse:collapse;width:100%;min-width:280px;font-size:13px}
+.admin-table th,.admin-table td{border-bottom:1px solid #e0e9f0;padding:12px 10px;text-align:left}
+.admin-table thead th{font-size:11px;text-transform:uppercase;color:#5e7488}
+.admin-table tfoot th,.admin-table tfoot td{font-weight:800;border-top:2px solid #c4d9e7;border-bottom:0}
+.admin-table .admin-number-col{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.admin-table tbody tr:nth-child(even){background:#f8fbfd}
+.admin-footer-note{margin-top:14px}
+#admin-notice.admin-error{border-color:#e5aaa4;background:#fff3f2;color:#9d342a}
+@media(max-width:600px){.admin-summary{gap:9px}.admin-stat{padding:13px}.admin-stat strong{font-size:21px}.admin-panel-heading{flex-direction:column}.admin-tab{padding:8px 9px;font-size:11px}.admin-table th,.admin-table td{padding:11px 6px}}

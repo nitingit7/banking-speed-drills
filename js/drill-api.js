@@ -24,6 +24,8 @@ window.DrillAPI = (() => {
   }
   const api={base,auth,unlock,signOut,request,
     account:()=>request('/api/bankdrills/me'),
+    adminStatus:()=>request('/api/bankdrills/admin/status'),
+    adminTopicCounts:()=>request('/api/bankdrills/admin/topic-counts'),
     savedStatus:(attempt)=>request('/api/bankdrills/saved-questions/status?attempt='+encodeURIComponent(attempt)),
     saveQuestion:(attempt,index)=>request('/api/bankdrills/saved-questions/save',{method:'POST',body:{attempt_id:attempt,index}}),
     removeSavedQuestion:(questionId)=>request('/api/bankdrills/saved-questions/remove',{method:'POST',body:{question_id:questionId}}),
