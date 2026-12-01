@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock Tests | Banking Drill</title>
+<link rel="stylesheet" href="css/drill-home.css?v=12_13_2"><link rel="stylesheet" href="css/mock-tests.css?v=12_14"><link rel="stylesheet" href="css/brand-identity.css?v=12_11">
+<link rel="icon" href="favicon-32x32.png?v=12_11"></head>
+<body>
+<header class="topbar"><div class="shell top-shell"><a class="brand" href="index.html"><img class="brand-mark" src="images/banking-drill-logo.png?v=12_11" width="44" height="44" alt="" aria-hidden="true">BANKING <span>DRILLS</span><small>Practice Hub</small></a>
+<nav class="site-nav" aria-label="Main navigation"><a href="index.html" class="nav-item">Speed Drills</a><a href="mock-tests.html" class="nav-item active" aria-current="page">Mock Tests</a><a href="performance.html" class="nav-item">Performance</a></nav>
+<div class="top-actions"><span class="user-label" id="connection-state">Private practice space</span><div id="account-menu" hidden><button type="button" id="account-trigger" aria-expanded="false" aria-controls="account-dropdown">Account ▾</button><div id="account-dropdown" hidden><div class="account-identity"><strong id="account-menu-name">Candidate</strong><small id="account-menu-email">Account email</small></div><a id="account-admin-link" href="admin.html" hidden>Admin Panel</a><a href="saved-questions.html">▣ Saved Questions</a><a href="settings.html">⚙ Settings</a><button type="button" id="account-menu-signout">Sign out</button></div></div><button type="button" id="btn-unlock">Connect VM</button></div></div></header>
+<main class="shell mock-library">
+<section class="hero"><div class="eyebrow">SBI PO · IBPS PO · RRB PO</div><h1>Mock Tests</h1><p>Attempt fixed sectional and full-length mock tests with the familiar exam interface. Your progress and results are saved to your private account.</p></section>
+<div id="mock-message" class="notice" role="status">Checking your private mock-test catalogue…</div>
+<section class="panel mock-main-panel" aria-labelledby="mock-available-title"><div class="mock-heading"><div><h2 id="mock-available-title">Available mock tests</h2><p class="small">Select a category to see the tests available for your account.</p></div></div>
+<div class="mock-tabs" role="group" aria-label="Mock test category"><button class="mock-tab active" data-category="sectional" type="button">Sectional Mock Tests</button><button class="mock-tab" data-category="full" type="button">Full Mock Tests</button></div>
+<div id="mock-catalogue" class="mock-card-list"></div></section>
+<section class="panel mock-main-panel" aria-labelledby="mock-history-title"><h2 id="mock-history-title">Your mock attempts</h2><p class="small">Resume active tests or open results of completed attempts. The server timer continues while you're away.</p><div id="mock-attempts" class="mock-card-list"></div></section>
+<section class="panel mock-main-panel" aria-labelledby="mock-saved-title"><h2 id="mock-saved-title">Saved mock questions</h2><p class="small">Bookmarked questions from completed mock-test analysis appear here, separately from topic Speed Drill questions.</p><div id="mock-saved" class="mock-card-list"></div></section>
+</main>
+<script src="config.js?v=6"></script><script src="js/drill-api.js?v=12_4"></script><script src="js/drill-account-menu.js?v=12_13"></script><script src="js/mock-home.js?v=12_14"></script>
+</body></html>

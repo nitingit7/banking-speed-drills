@@ -1,0 +1,17 @@
+.mock-library{padding-bottom:55px}
+.mock-main-panel{padding:28px;margin:0 0 22px}
+.mock-main-panel h2{margin-top:0;color:#153452}
+.mock-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.mock-tabs{display:flex;flex-wrap:wrap;gap:9px;margin:19px 0 22px}
+.mock-tab{border:1px solid #c9d9e7;background:#f8fbff;padding:12px 18px;border-radius:10px;font:700 14px Arial,sans-serif;color:#20577e;cursor:pointer}
+.mock-tab.active{border-color:#198cc9;background:#e3f3ff;color:#085a84}
+.mock-card-list{display:grid;gap:12px}
+.mock-test-card,.mock-attempt-card{display:flex;justify-content:space-between;align-items:center;gap:20px;border:1px solid #dde7f0;background:#fff;border-radius:12px;padding:19px 21px}
+.mock-test-info{min-width:0}.mock-test-info strong{font-size:16px;color:#122b47}.mock-card-meta{margin:7px 0 0;color:#637f99;font-size:13px;line-height:1.5}
+.mock-action{border:0;background:#1679b3;color:white;font-weight:750;padding:13px 18px;border-radius:9px;text-decoration:none;white-space:nowrap;cursor:pointer;font-size:13px}
+.mock-action:hover{background:#0b659e;color:white;text-decoration:none}.mock-empty{font-size:14px;color:#61778a;padding:10px 0}
+.mock-source-passage{border:1px solid #dce6ed;background:#f8fbfe;padding:12px 16px;margin:10px 0 18px;font:15px/1.7 Arial,sans-serif;max-height:50vh;overflow:auto}
+.mock-source-image{max-width:100%;height:auto;display:block;margin:11px auto;object-fit:contain}.mock-source-image-missing{border:1px solid #f0c9c9;background:#fff4f4}
+.mock-source-passage p,.mock-source-passage ul,.mock-source-passage div{margin:5px 0 10px}
+.drill-text-question p,.opt-text p{display:inline;margin:0}
+@media(max-width:700px){.mock-main-panel{padding:17px}.mock-test-card,.mock-attempt-card{align-items:flex-start;flex-direction:column;gap:15px}.mock-action{display:block;width:100%;text-align:center}.mock-library .hero h1{font-size:27px}}
