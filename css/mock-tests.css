@@ -67,15 +67,18 @@ body.mock-cbt-mode #mock-action-status {position:fixed;left:50%;bottom:83px;tran
   pointer-events:none;text-align:center;}
 body.mock-cbt-mode #mock-action-status[hidden] {display:none!important;}
 
-/* v12.14.3: modest font increase, restricted to MOCK exam + Analyse. */
+/* v12.14.5: mock-only readability: larger text within the fixed independent
+   content panes, including shared data, question, choices, answer and solutions.
+   Do not enlarge navigation/palette/button/header text or regular Speed Drills. */
 body.mock-cbt-mode #screen-exam .mock-cbt-reference,
-body.mock-cbt-mode #screen-exam .mock-cbt-response {font-size:18px!important;line-height:1.6!important;}
+body.mock-cbt-mode #screen-exam .mock-cbt-response {font-size:20px!important;line-height:1.6!important;}
 body.mock-cbt-mode #screen-exam .mock-cbt-response .drill-text-question,
 body.mock-cbt-mode #screen-exam .mock-cbt-response .textHighlighter,
 body.mock-cbt-mode #screen-exam .mock-cbt-response .opt-text,
 body.mock-cbt-mode #screen-exam .mock-cbt-response .opt-prefix,
 body.mock-cbt-mode #screen-exam .mock-cbt-response .labelForOptText,
-body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .solution-content {font-size:18px!important;line-height:1.6!important;}
+body.mock-cbt-mode #screen-exam .mock-cbt-response .optionLabel,
+body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .solution-content {font-size:20px!important;line-height:1.6!important;}
 /* v12.14.4: Analyse and live mocks share a fixed shell with independently scrollable
    passage/question/palette. See mock-scroll-v12_14_4.css (loaded after this file). */
 /* Reuse existing result cards, adding only a compact selector and reattempt action. */
@@ -96,7 +99,7 @@ body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .solution-content {font-
 #mock-history-more[hidden]{display:none!important;}
 #mock-reattempt-test{background:#18874d;color:#fff;}
 #mock-reattempt-test:hover{background:#0b703d;}
-@media(max-width:767px){body.mock-cbt-mode #screen-exam .mock-cbt-reference,body.mock-cbt-mode #screen-exam .mock-cbt-response{font-size:17px!important;}body.mock-cbt-mode #screen-exam .mock-cbt-response .textHighlighter,body.mock-cbt-mode #screen-exam .mock-cbt-response .opt-text,body.mock-cbt-mode #screen-exam .mock-cbt-response .opt-prefix,body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .solution-content{font-size:17px!important;}}
+@media(max-width:767px){body.mock-cbt-mode #screen-exam .mock-cbt-reference,body.mock-cbt-mode #screen-exam .mock-cbt-response,body.mock-cbt-mode #screen-exam .mock-cbt-response .drill-text-question,body.mock-cbt-mode #screen-exam .mock-cbt-response .textHighlighter,body.mock-cbt-mode #screen-exam .mock-cbt-response .opt-text,body.mock-cbt-mode #screen-exam .mock-cbt-response .opt-prefix,body.mock-cbt-mode #screen-exam .mock-cbt-response .labelForOptText,body.mock-cbt-mode #screen-exam .mock-cbt-response .optionLabel,body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .solution-content{font-size:18px!important;}}
 
 body.exam-page.mock-cbt-mode.bankdrills-analyse-mode #wrapper,
 body.exam-page.mock-cbt-mode.bankdrills-analyse-mode #minwidth,
