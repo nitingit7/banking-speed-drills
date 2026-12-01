@@ -33,7 +33,8 @@
     const running=state?.status==='active'&&state?.question_time_running!==false&&document.visibilityState==='visible';
     if(questionClock.index!==index){
       // The question changed: start a fresh, VM-anchored stopwatch.
-      questionClock={index,base:serverSeconds,at:now,running};
+      const inFlight=Math.min(1500,Math.max(0,Number(state?.__mockRttMs)||0)/2)/1000;
+      questionClock={index,base:serverSeconds+(running?inFlight:0),at:now,running};
     }else{
       // Periodic GET responses can trail authenticated heartbeats. Never reset
       // a live stopwatch backwards to an older saved value on every refresh.
@@ -56,13 +57,11 @@
     if(!el){el=create('div');el.id='drill-error';el.setAttribute('role','alert');el.style.cssText='position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:100000003;background:#fff5f5;border:1px solid #bf3333;color:#921616;padding:12px 18px;box-shadow:0 3px 16px #0003;max-width:min(90vw,650px);font:14px Arial';document.body.appendChild(el)}
     el.textContent=String(message?.message||message);clearTimeout(el._timeout);el._timeout=setTimeout(()=>el.remove(),6000);
   }
-  function actionStatus(message){
-    let el=$('mock-action-status');
-    if(!el){el=create('div');el.id='mock-action-status';el.setAttribute('role','status');
-      el.setAttribute('aria-live','polite');document.body.appendChild(el);}
-    el.textContent=message||'';el.hidden=!message;
-  }
-  function updateActionStatus(message){actionStatus(message);}
+  // Routine navigation should feel instantaneous and must not overlay the exam
+  // with messages such as "Saving answer and opening next question…".
+  // Real failures still go through the visible warn() error message.
+  function actionStatus(_message){}
+  function updateActionStatus(_message){}
   function acceptBackground(snap,epoch){
     if(!snap||busy||savePending||epoch!==mutationEpoch)return false;
     const when=Date.parse(snap.server_now||'');
@@ -451,13 +450,22 @@
     // supplies a later observation, but never granting extra time because
     // an older or delayed response arrived after a newer one.
     const sectionKey=String(attemptId)+'|'+String(state.section_index??'legacy')+'|'+String(deadline);
-    const observedDeadline=perfNow+Math.max(0,deadlineMs-serverNowMs);
-    if(!mainClockAnchor||mainClockAnchor.key!==sectionKey){
-      mainClockAnchor={key:sectionKey,deadlinePerf:observedDeadline};
-    }else if(Number.isFinite(observedDeadline)){
-      mainClockAnchor.deadlinePerf=Math.min(mainClockAnchor.deadlinePerf,observedDeadline);
+    // Anchor once to the server time observation, then advance using the
+    // monotonic performance clock (not setInterval invocations or Date.now).
+    // A bounded RTT midpoint estimate reduces the normal network transit lag.
+    const receivedPerf=Number.isFinite(Number(state.__mockPerfReceived))
+      ?Number(state.__mockPerfReceived):perfNow;
+    const halfRtt=Math.min(1500,Math.max(0,Number(state.__mockRttMs)||0)/2);
+    const observedDeadline=receivedPerf+(deadlineMs-serverNowMs)-halfRtt;
+    if(Number.isFinite(observedDeadline)){
+      if(!mainClockAnchor||mainClockAnchor.key!==sectionKey){
+        mainClockAnchor={key:sectionKey,deadlinePerf:observedDeadline};
+      }else{
+        // Later server observations may shorten the display, never extend it.
+        mainClockAnchor.deadlinePerf=Math.min(mainClockAnchor.deadlinePerf,observedDeadline);
+      }
     }
-    const overall=Number.isFinite(mainClockAnchor.deadlinePerf)
+    const overall=Number.isFinite(mainClockAnchor?.deadlinePerf)
       ?Math.max(0,Math.ceil((mainClockAnchor.deadlinePerf-perfNow)/1000)):0;
     const left=overall;
     const min=String(Math.floor(left/60)).padStart(2,'0');const sec=String(left%60).padStart(2,'0');

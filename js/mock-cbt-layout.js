@@ -38,7 +38,7 @@ window.MockCBTLayout=(()=>{
     const parent=host.closest('.leftDiv');
     function size(){
       if(!layout.isConnected)return;
-      if(!split||window.matchMedia('(max-width:767px)').matches){layout.style.height='';return;}
+      if(!split||document.body.classList.contains('bankdrills-analyse-mode')||window.matchMedia('(max-width:767px)').matches){layout.style.height='';return;}
       const available=(parent?.clientHeight||0)-(parent?.querySelector('#divHeader_id')?.offsetHeight||0)-8;
       layout.style.height=available>=210?Math.round(available)+'px':'';
     }

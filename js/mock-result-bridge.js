@@ -17,14 +17,77 @@
     return Math.max(0,Math.min((to-from)/1000,num(a.total)*num(a.seconds_per_question||45)));
   };
   const subjMap=new Map();
+  let currentResult=null;
   const safeDate=s=>{const dt=new Date(s);return Number.isFinite(dt.getTime())?dt.toLocaleString('en-IN'):'—'};
   function status(msg){$('result-overall').innerHTML='<h3>Your Result</h3><p>'+esc(msg)+'</p>'}
+  function buildReattempt(data){
+    const testKey=String(data.test_id||'');const count=Number(data.total||0);
+    const subject=String(data.topic_keys?.[0]||data.sections?.[0]?.subject||'Numerical Ability');
+    const per=Number(data.seconds_per_question);
+    if(!testKey||!Number.isInteger(count)||count<1||count>250||!Number.isFinite(per)||per<=0){
+      throw Error('Cannot prepare this mock test. Please return to the mock catalogue.');
+    }
+    const pending={test_key:testKey,test_title:data.test_title||'Mock Test',mode:'normal',keys:[testKey],
+      count,subjects:[subject],quotas:{[subject]:count},seconds:per,section_seconds:{[subject]:per}};
+    sessionStorage.setItem('bankdrills_mock_pending_start_v1',JSON.stringify(pending));
+    location.href='mock-drill.html?prepare=1';
+  }
+  function setupHistory(testKey){
+    const anchor=$('mock-history-anchor'),trigger=$('mock-history-trigger'),
+      menu=$('mock-history-dropdown'),list=$('mock-history-list'),more=$('mock-history-more');
+    if(!anchor||!trigger||!menu||!list||!more||!testKey)return;
+    let generation=0,nextPage=1,hasMore=true,loading=false;
+    function reset(){
+      generation++;nextPage=1;hasMore=true;loading=false;
+      menu.hidden=true;trigger.setAttribute('aria-expanded','false');
+      list.replaceChildren();more.hidden=true;more.disabled=false;
+    }
+    function item(text,cls){const x=document.createElement('div');x.className=cls;x.textContent=text;return x;}
+    async function loadPage(){
+      if(loading||!hasMore||menu.hidden)return;
+      const token=generation,page=nextPage;
+      loading=true;more.disabled=true;more.hidden=true;
+      const feedback=item('Loading attempts…','mock-history-feedback');list.append(feedback);
+      try{
+        const result=await DrillAPI.mockAttemptHistory(testKey,page);
+        if(token!==generation||menu.hidden)return;
+        feedback.remove();
+        for(const a of result.attempts||[]){
+          const link=document.createElement('a');link.className='mock-history-entry';
+          link.href='mock-result.html?attempt='+encodeURIComponent(a.id);
+          if(a.id===id){link.classList.add('current');link.setAttribute('aria-current','page');}
+          const date=new Date(a.finished_at||a.started_at);
+          const dateText=Number.isFinite(date.getTime())?date.toLocaleString('en-IN'):'Date unavailable';
+          link.append(item(dateText,'mock-history-date'),item('Score '+Number(a.score).toFixed(2)+' · '+a.correct+' correct · '+a.wrong+' wrong','mock-history-score'));
+          list.append(link);
+        }
+        if(page===1&&!(result.attempts||[]).length)list.append(item('No completed attempts yet.','mock-history-feedback'));
+        hasMore=Boolean(result.has_more);nextPage=page+1;
+      }catch(error){
+        if(token!==generation||menu.hidden)return;
+        feedback.textContent='Cannot load attempts: '+(error?.message||error);
+      }finally{
+        if(token===generation){loading=false;more.disabled=false;more.hidden=!hasMore||menu.hidden;}
+      }
+    }
+    trigger.addEventListener('click',()=>{
+      if(!menu.hidden){reset();return;}
+      reset();menu.hidden=false;trigger.setAttribute('aria-expanded','true');loadPage();
+    });
+    more.addEventListener('click',loadPage);
+    document.addEventListener('pointerdown',event=>{if(!menu.hidden&&!anchor.contains(event.target))reset()});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){reset();trigger.focus();}});
+    window.addEventListener('pagehide',reset);
+  }
   async function start(){
     if(!id||!DrillAPI.auth()){location.replace('index.html?unlock=1');return}
     status('Loading your completed results securely from your VM…');
     try{
       const data=await DrillAPI.result(id);
+      currentResult=data;
       if(!Array.isArray(data.review)||!data.review.length)throw Error('This attempt has no completed question review');
+      setupHistory(data.test_id);
+      $('mock-reattempt-test')?.addEventListener('click',()=>{try{buildReattempt(data)}catch(e){status(e.message)}});
       const catalog=await DrillAPI.catalog().catch(()=>({topics:[]}));
       for(const item of catalog.topics||[])subjMap.set(String(item.key),String(item.subject));
       const groups=new Map();

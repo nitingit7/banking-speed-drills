@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=12_11">
   <link rel="icon" type="image/png" sizes="48x48" href="favicon-48x48.png?v=12_11">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=12_11">
-<link rel="stylesheet" href="css/mock-tests.css?v=12_14_2"></head>
+<link rel="stylesheet" href="css/mock-tests.css?v=12_14_3"></head>
 <body>
 
   <!-- Header -->
@@ -28,10 +28,20 @@
 
       <!-- Action buttons (top) -->
       <div class="result-card">
-        <h3>Your Result</h3>
+        <div class="mock-result-heading">
+          <h3>Your Result</h3>
+          <div class="mock-history-anchor" id="mock-history-anchor">
+            <button type="button" id="mock-history-trigger" aria-expanded="false" aria-controls="mock-history-dropdown" aria-haspopup="true">Past attempts ▾</button>
+            <div id="mock-history-dropdown" class="mock-history-dropdown" hidden>
+              <div class="mock-history-list" id="mock-history-list" role="list" aria-label="Past completed attempts"></div>
+              <button type="button" id="mock-history-more" hidden>Load more</button>
+            </div>
+          </div>
+        </div>
         <div class="result-actions">
           <button class="btn-result-home" id="btn-home" type="button">🏠 Home</button>
           <button class="btn-result-analyse" id="btn-analyse">🔍 Analyse</button>
+          <button class="btn-result-reattempt-full" id="mock-reattempt-test" type="button">↻ Re-attempt Test</button>
         </div>
       </div>
 
@@ -64,7 +74,7 @@
   <!-- Read results through the VM, preserving original result page markup and styling. -->
   <script src="config.js?v=6"></script>
   <script src="js/drill-api.js?v=6"></script>
-  <script src="js/mock-api-adapter.js?v=12_14_2"></script>
-  <script src="js/mock-result-bridge.js?v=12_14"></script>
+  <script src="js/mock-api-adapter.js?v=12_14_3"></script>
+  <script src="js/mock-result-bridge.js?v=12_14_3"></script>
 </body>
 </html>

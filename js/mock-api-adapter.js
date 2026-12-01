@@ -9,6 +9,7 @@
     const base=String(DrillAPI.base||'').replace(/\/+$/,'');
     if(!/^https:\/\//.test(base)&&!/^http:\/\/localhost(?::|\/|$)/.test(base))throw Error('Secure mock API configuration is missing');
     const controller=new AbortController();
+    const requestStarted=performance.now();
     const timer=setTimeout(()=>controller.abort(),15000);
     try{
       const response=await fetch(base+'/api/bankdrills/'+route,{
@@ -20,6 +21,12 @@
         if(response.status===401)DrillAPI.signOut();
         throw Error(json.message||('Mock API returned '+response.status));
       }
+      // Client-only timing metadata; never persisted or sent back to the VM.
+      // Helps the display clocks compensate for network transit after a response.
+      if(json&&typeof json==='object'){
+        Object.defineProperty(json,'__mockPerfReceived',{value:performance.now(),configurable:true});
+        Object.defineProperty(json,'__mockRttMs',{value:Math.max(0,performance.now()-requestStarted),configurable:true});
+      }
       return json;
     }catch(err){
       if(err?.name==='AbortError')throw Error('The mock server did not respond within 15 seconds. Your answer may have been saved; reconnecting to check its status.');
@@ -30,6 +37,7 @@
   const id=s=>encodeURIComponent(String(s||''));
   DrillAPI.mockTests=()=>req('mocks');
   DrillAPI.mockAttempts=()=>req('mock-attempts');
+  DrillAPI.mockAttemptHistory=(testKey,page=1)=>req('mock-attempts/history?test_key='+id(testKey)+'&page='+encodeURIComponent(String(page)));
   DrillAPI.start=()=>{
     let p;try{p=JSON.parse(sessionStorage.getItem('bankdrills_mock_pending_start_v1')||'null')}catch(_){p=null}
     if(!p?.test_key)throw Error('No mock test is selected');
