@@ -1,0 +1,71 @@
+/* Banking Drill v12.14.9 — 17px desktop / 16px mobile mock-only typography.
+   Loaded AFTER every earlier mock and responsive stylesheet.
+   Never touches ordinary Speed Drill pages, mock navigation, clock, palette,
+   score calculation, scrolling geometry, source data or controller code.
+   Applies to both live mock and Mock Analyse (same screen-exam renderer).
+*/
+:root { --mock-readable-font-desktop:17px; --mock-readable-font-mobile:16px; }
+
+/* Shared charts, tables, directions and reading passages */
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-reference,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-short-direction,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-reference :is(p,div,span,strong,b,em,li,td,th),
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-short-direction :is(p,div,span,strong,b,em,li,td,th) {
+  font-size:var(--mock-readable-font-desktop)!important;
+  line-height:1.46!important;
+}
+
+/* Question statements, including questions whose text is a raw text node,
+   paragraph, styled span or embedded provider formatting. */
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .textHighlighter,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .drill-text-question,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .textHighlighter :is(p,div,span,strong,b,em,li),
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .drill-text-question :is(p,div,span,strong,b,em,li) {
+  font-size:var(--mock-readable-font-desktop)!important;
+  line-height:1.46!important;
+}
+
+/* Options: label, option number, actual answer text, including nested markup. */
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .optionLabel,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .labelForOptText,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .opt-prefix,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .opt-text-wrap,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .opt-text,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .opt-text :is(p,div,span,strong,b,em,li) {
+  font-size:var(--mock-readable-font-desktop)!important;
+  line-height:1.46!important;
+}
+
+/* Source solutions, explanation text and answer-review feedback. */
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .solution-content,
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-response .solution-content :is(p,div,span,strong,b,em,li,td,th) {
+  font-size:var(--mock-readable-font-desktop)!important;
+  line-height:1.46!important;
+}
+
+/* Preserve standard relative superscript/subscript and avoid enlarging the
+   radio icons, image elements, timers, palette, buttons or headings. */
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout :is(sup,sub),
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout :is(sup,sub) * {
+  font-size:0.72em!important;
+  line-height:0!important;
+}
+
+/* The existing phone layout has one normal scroll pane. Make text readable
+   there without changing the 767px stacking breakpoint. */
+@media (max-width:767px) {
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .mock-cbt-reference,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .mock-cbt-short-direction,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .textHighlighter,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .drill-text-question,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .optionLabel,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .labelForOptText,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .opt-prefix,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .opt-text-wrap,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .opt-text,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout .solution-content,
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout :is(.mock-cbt-reference,.mock-cbt-short-direction,.textHighlighter,.drill-text-question,.opt-text,.solution-content) :is(p,div,span,strong,b,em,li,td,th) {
+    font-size:var(--mock-readable-font-mobile)!important;
+    line-height:1.46!important;
+  }
+}
