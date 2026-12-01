@@ -1,7 +1,32 @@
 /* Only loaded in mock exam/result pages. The ordinary DrillAPI remains unchanged elsewhere. */
 (function(){'use strict';
   if(!window.DrillAPI)throw Error('DrillAPI is required for the mock adapter');
-  const req=(route,method,body)=>DrillAPI.request('/api/bankdrills/'+route,method?{method,body}:{});
+  // Mock-only deadline: a stalled request must not leave palette/footer controls
+  // permanently locked. After a timeout the controller refreshes the server state
+  // rather than blindly replaying a potentially committed mutation.
+  const req=async(route,method,body)=>{
+    const auth=DrillAPI.auth();if(!auth?.token)throw Error('Sign in to your Banking Drill account again');
+    const base=String(DrillAPI.base||'').replace(/\/+$/,'');
+    if(!/^https:\/\//.test(base)&&!/^http:\/\/localhost(?::|\/|$)/.test(base))throw Error('Secure mock API configuration is missing');
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    try{
+      const response=await fetch(base+'/api/bankdrills/'+route,{
+        method:method||'GET',headers:{Accept:'application/json',Authorization:auth.token,...(method?{'Content-Type':'application/json'}:{})},
+        body:method?JSON.stringify(body??{}):undefined,cache:'no-store',signal:controller.signal
+      });
+      const json=await response.json().catch(()=>({}));
+      if(!response.ok){
+        if(response.status===401)DrillAPI.signOut();
+        throw Error(json.message||('Mock API returned '+response.status));
+      }
+      return json;
+    }catch(err){
+      if(err?.name==='AbortError')throw Error('The mock server did not respond within 15 seconds. Your answer may have been saved; reconnecting to check its status.');
+      if(err instanceof TypeError)throw Error('Cannot reach the mock server. Check your connection.');
+      throw err;
+    }finally{clearTimeout(timer);}
+  };
   const id=s=>encodeURIComponent(String(s||''));
   DrillAPI.mockTests=()=>req('mocks');
   DrillAPI.mockAttempts=()=>req('mock-attempts');

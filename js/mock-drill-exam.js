@@ -1,4 +1,5 @@
-/* Live drill controller for the EXACT original exam.html DOM/CSS supplied by user.
+/* v12.14.2: mock-only actions guarded against stale background responses.
+   Live drill controller for the EXACT original exam.html DOM/CSS supplied by user.
    Original js/exam.js is intentionally NOT loaded: it uses client-side question banks,
    local scoring and clock. PocketBase exclusively owns questions/answers/timing. */
 (function(){
@@ -8,6 +9,9 @@
   const params=new URLSearchParams(location.search);
   let attemptId=params.get('attempt'), pending=null, state=null, offset=0;
   let busy=false,refreshing=false,saveQueue=Promise.resolve(),lastChoice=null;
+  // Stale background snapshots must never overwrite a newer user action.
+  let mutationEpoch=0, savePending=0, lastSnapshotMs=0, paletteStamp='';
+  let queuedPaletteTarget=null;
   let nextExpiryRefresh=0;
   let started=false, newAttempt=false;
   // A monotonic display anchor avoids jumps from delayed API replies or wall-clock edits.
@@ -51,6 +55,34 @@
     let el=$('drill-error');
     if(!el){el=create('div');el.id='drill-error';el.setAttribute('role','alert');el.style.cssText='position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:100000003;background:#fff5f5;border:1px solid #bf3333;color:#921616;padding:12px 18px;box-shadow:0 3px 16px #0003;max-width:min(90vw,650px);font:14px Arial';document.body.appendChild(el)}
     el.textContent=String(message?.message||message);clearTimeout(el._timeout);el._timeout=setTimeout(()=>el.remove(),6000);
+  }
+  function actionStatus(message){
+    let el=$('mock-action-status');
+    if(!el){el=create('div');el.id='mock-action-status';el.setAttribute('role','status');
+      el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+    el.textContent=message||'';el.hidden=!message;
+  }
+  function updateActionStatus(message){actionStatus(message);}
+  function acceptBackground(snap,epoch){
+    if(!snap||busy||savePending||epoch!==mutationEpoch)return false;
+    const when=Date.parse(snap.server_now||'');
+    if(Number.isFinite(when)&&when<lastSnapshotMs)return false;
+    if(Number.isFinite(when))lastSnapshotMs=when;
+    const changed=!state||snap.status!==state.status||snap.current_index!==state.current_index||
+      snap.section_index!==state.section_index;
+    state=snap;offset=Date.parse(snap.server_now)-Date.now();
+    if(changed)render();else setQuestionClock();
+    tick();return true;
+  }
+  function recordActionSnapshot(snap){
+    state=snap;const when=Date.parse(snap?.server_now||'');
+    if(Number.isFinite(when))lastSnapshotMs=Math.max(lastSnapshotMs,when);
+    offset=Date.parse(snap.server_now)-Date.now();
+  }
+  function afterNavigation(){
+    if(queuedPaletteTarget===null)return;
+    const target=queuedPaletteTarget;queuedPaletteTarget=null;
+    if(state?.status==='active'&&target!==state.current_index)queueMicrotask(()=>navigateTo(target));
   }
   function showScreen(name){
     for(const s of ['instructions','declaration','exam']){const el=$('screen-'+s);if(el)el.style.display=name===s?'block':'none'}
@@ -184,12 +216,13 @@
     showModal('qpaper');
   }
   async function submitModal(){
-    if(!state||state.status!=='active'||busy)return;
+    if(!state||state.status!=='active')return;
+    if(busy){actionStatus('Processing your previous action…');return;}
     const box=$('submit-summary'),confirm=$('btn-confirm-submit');
     showModal('submit');
     if(confirm)confirm.disabled=true;
     if(box)box.textContent='Updating question status…';
-    busy=true;
+    busy=true;mutationEpoch++;updateActionStatus('Preparing submission summary…');
     try{
       // The supplied original mock exam commits the current response when Submit
       // is opened. Match that behavior without exposing scoring on the client.
@@ -199,7 +232,7 @@
       if(currentChoice!== (state.choice??null)){
         const status=(state.statuses||[])[state.current_index];
         const marked=status==='marked'||status==='answered-marked';
-        state=await DrillAPI.answer(attemptId,state.current_index,currentChoice,marked);
+        recordActionSnapshot(await DrillAPI.answer(attemptId,state.current_index,currentChoice,marked));
       }
       if(state.status!=='active'){
         location.replace('mock-result.html?attempt='+encodeURIComponent(attemptId));return;
@@ -218,15 +251,15 @@
         box.append(note);if(state.sections?.length>1){const lock=create('p',null,'Submitting this section locks '+sec.subject+' permanently. The next subject begins immediately if one remains.');lock.style.cssText='margin:7px 0;color:#ac4324;font-weight:bold;font-size:13px';box.append(lock)}
       } else if(box)box.textContent='Unable to render the source submit summary. Please refresh and retry.';
     }catch(e){warn(e);if(box)box.textContent='Could not update the summary: '+(e?.message||e)}
-    finally{busy=false;if(confirm&&box?.querySelector('table'))confirm.disabled=false}
+    finally{busy=false;actionStatus('');if(confirm&&box?.querySelector('table'))confirm.disabled=false;afterNavigation()}
   }
-  async function submit(){if(busy||!state)return;busy=true;
+  async function submit(){if(!state)return;if(busy){actionStatus('Processing your previous action…');return;}busy=true;mutationEpoch++;updateActionStatus('Submitting mock test…');
     try{await saveQueue.catch(()=>{});
       const prev=sectionInfo().subject;
-      state=await DrillAPI.submit(attemptId,state.section_index??null);offset=Date.parse(state.server_now)-Date.now();
+      recordActionSnapshot(await DrillAPI.submit(attemptId,state.section_index??null));
       if(state.status==='completed'){location.replace('mock-result.html?attempt='+encodeURIComponent(attemptId));return}
       render();tick();warn(prev+' submitted and locked. Next section: '+sectionInfo().subject);
-    }catch(e){warn(e)}finally{busy=false;closeAllModals()}}
+    }catch(e){warn(e);await refresh(true)}finally{busy=false;actionStatus('');closeAllModals();afterNavigation()}}
   function setPaletteCollapsed(on){document.body.classList.toggle('is-palette-collapsed',on);selectors('.expand_icon',el=>el.style.display=on?'block':'none');sessionStorage.setItem('bankdrills_palette_collapsed',on?'1':'0')}
   function setupChrome(){
     for(const key of ['VI','VIMbl'])$(key)?.addEventListener('click',instructionModal);
@@ -240,7 +273,7 @@
     $('btn-cancel-submit')?.addEventListener('click',closeAllModals);
     $('btn-confirm-submit')?.addEventListener('click',submit);
     for(const key of ['finalSubmit','finalSubmitMbl'])$(key)?.addEventListener('click',submitModal);
-    for(const key of ['clearResponse','clearResponseMbl'])$(key)?.addEventListener('click',()=>{selectors('input[name=drill_option]',el=>el.checked=false);saveChoice(null)});
+    for(const key of ['clearResponse','clearResponseMbl'])$(key)?.addEventListener('click',()=>{if(busy){actionStatus('Processing your previous action…');return;}selectors('input[name=drill_option]',el=>el.checked=false);saveChoice(null)});
     for(const key of ['underreview','underreviewMbl'])$(key)?.addEventListener('click',()=>advance(true));
     for(const key of ['savenext','savenextMbl'])$(key)?.addEventListener('click',()=>advance(false));
     selectors('.collapse_icon',el=>el.addEventListener('click',()=>setPaletteCollapsed(true)));
@@ -289,8 +322,11 @@
   function paletteClass(st){return ({active:'not_answered',answered:'answered','answered-marked':'review_answered','not-answered':'not_answered',marked:'review','not-visited':'not_visited'})[st]||'not_visited'}
   function updatePalette(){
     const panel=$('numberpanelQues');if(!panel)return;
-    panel.replaceChildren();
     const section=sectionInfo(),stStart=Number(section.start||0),stEnd=stStart+Number(section.count||state.total);
+    const signature=stStart+'|'+stEnd+'|'+state.current_index+'|'+(state.statuses||[]).join(',');
+    if(signature===paletteStamp)return;
+    paletteStamp=signature;
+    panel.replaceChildren();
     (state.statuses||[]).forEach((st,i)=>{
       if(i<stStart||i>=stEnd)return;
       const div=create('div');div.id='qtd'+i;
@@ -307,13 +343,17 @@
     setText('.answeredCount',s.answered);setText('.notAnsweredCount',s.notanswered);setText('.notVisitedCount',s.notvisited);setText('.markedCount',s.marked);setText('.markedAnsweredCount',s.markedanswered);
   }
   async function navigateTo(index){
-    const sec=sectionInfo();if(busy||!state||state.status!=='active'||!Number.isInteger(index)||index<sec.start||index>=sec.start+sec.count||index===state.current_index)return;
-    busy=true;
+    const sec=sectionInfo();if(!state||state.status!=='active'||!Number.isInteger(index)||index<sec.start||index>=sec.start+sec.count)return;
+    if(busy){queuedPaletteTarget=index;actionStatus('Processing your previous action…');return;}
+    if(index===state.current_index)return;
+    busy=true;mutationEpoch++;updateActionStatus('Opening question '+(index-sec.start+1)+'…');
     try{
       await saveQueue.catch(()=>{});
-      state=await DrillAPI.navigate(attemptId,index);
-      offset=Date.parse(state.server_now)-Date.now();render();tick();
-    }catch(e){warn(e);await refresh()}finally{busy=false}
+      if(!state||state.status!=='active')return;
+      recordActionSnapshot(await DrillAPI.navigate(attemptId,index));
+      render();tick();
+    }catch(e){warn(e);await refresh(true)}
+    finally{busy=false;actionStatus('');afterNavigation()}
   }
   function makeAnswerOption(value,i){
     const label=create('label','optionLabel');label.setAttribute('for','drill-choice-'+(i+1));
@@ -355,44 +395,48 @@
     if(window.MockCBTLayout)MockCBTLayout.apply(host,q.shared_passage_html||'');
     lastChoice=state.choice??null;
     updateSectionChrome();updatePalette();
-    const title=$('exam_name_h1');if(title)title.textContent='BANKING SPEED DRILL';
+    const title=$('exam_name_h1');if(title)title.textContent='BANKING MOCK TEST';
   }
   function choice(){return Number(document.querySelector('input[name="drill_option"]:checked')?.value)||null}
   function saveChoice(value,mark=false){
     if(!state||state.status!=='active'||busy)return saveQueue;
     const idx=state.current_index;
-    lastChoice=value;
+    lastChoice=value;mutationEpoch++;savePending++;
     saveQueue=saveQueue.catch(()=>{}).then(async()=>{
       if(!state||state.status!=='active'||state.current_index!==idx)return;
       const snapshot=await DrillAPI.answer(attemptId,idx,value,mark);
-      if(snapshot.status!=='active'||snapshot.current_index!==idx){state=snapshot;offset=Date.parse(state.server_now)-Date.now();render();return}
-      state=snapshot;lastChoice=value;
-    }).catch(async e=>{warn(e);await refresh()});
+      recordActionSnapshot(snapshot);
+      if(snapshot.status!=='active'||snapshot.current_index!==idx)render();
+      else{lastChoice=value;updatePalette();setQuestionClock();}
+    }).catch(async e=>{warn(e);await refresh(true)})
+      .finally(()=>{savePending=Math.max(0,savePending-1)});
     return saveQueue;
   }
   async function advance(mark){
-    if(busy||!state||state.status!=='active')return;
-    busy=true;selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=true);
+    if(!state||state.status!=='active')return;
+    if(busy){actionStatus('Processing your previous action…');return;}
+    busy=true;mutationEpoch++;updateActionStatus(mark?'Marking question for review…':'Saving answer and opening next question…');
+    selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=true);
     try{
       const idx=state.current_index;const chosen=choice()??lastChoice;
       await saveQueue.catch(()=>{});
       if(state.status!=='active'||state.current_index!==idx)return;
-      state=await DrillAPI.answer(attemptId,idx,chosen,mark);
-      if(state.status!=='active'||state.current_index!==idx){render();return}
-      state=await DrillAPI.advance(attemptId,idx);offset=Date.parse(state.server_now)-Date.now();render();
-    }catch(e){warn(e);await refresh()}
-    finally{busy=false;selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=false)}
+      recordActionSnapshot(await DrillAPI.answer(attemptId,idx,chosen,mark));
+      if(state.status!=='active'||state.current_index!==idx){render();return;}
+      recordActionSnapshot(await DrillAPI.advance(attemptId,idx));render();tick();
+    }catch(e){warn(e);await refresh(true)}
+    finally{busy=false;actionStatus('');selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=false);afterNavigation()}
   }
-  async function refresh(){
-    if(refreshing||!attemptId)return;
-    refreshing=true;
+  async function refresh(force=false){
+    if((refreshing&&!force)||!attemptId||(!force&&(busy||savePending)))return;
+    refreshing=true;const epoch=mutationEpoch;
     try{
       const snap=await DrillAPI.current(attemptId);
-      if(state&&snap.status==='active'&&state.section_index!==snap.section_index)warn('Next section: '+(snap.active_section?.subject||'Mock Test')+' · previous section locked.');
-      const changed=!state||state.current_index!==snap.current_index||state.status!==snap.status;
-      state=snap;offset=Date.parse(state.server_now)-Date.now();
-      if(changed)render();else{updatePalette();setQuestionClock()}
-      tick();
+      if(force){recordActionSnapshot(snap);render();tick();}
+      else if(!busy&&!savePending&&epoch===mutationEpoch){
+        if(state&&snap.status==='active'&&state.section_index!==snap.section_index)warn('Next section: '+(snap.active_section?.subject||'Mock Test')+' · previous section locked.');
+        acceptBackground(snap,epoch);
+      }
     }
     catch(e){warn(e)}finally{refreshing=false}
   }
@@ -428,20 +472,16 @@
     showScreen('exam');render();tick();
     // A newly opened/resumed tab starts a fresh foreground observation. Do not
     // assign dormant time from an abandoned device to this question.
+    const initialEpoch=mutationEpoch;
     DrillAPI.heartbeat(attemptId,true,!newAttempt).then(snap=>{
-      const changed=snap.status!==state?.status||snap.current_index!==state?.current_index||snap.section_index!==state?.section_index;
-      state=snap;offset=Date.parse(snap.server_now)-Date.now();newAttempt=false;
-      if(changed)render();else setQuestionClock();tick();
+      newAttempt=false;acceptBackground(snap,initialEpoch);
     }).catch(()=>{});
     if(!window._bdTick)window._bdTick=setInterval(tick,500);
-    if(!window._bdRefresh)window._bdRefresh=setInterval(()=>{if(!busy)refresh()},12000);
+    if(!window._bdRefresh)window._bdRefresh=setInterval(()=>{if(!busy&&!savePending)refresh()},12000);
     if(!window._bdHeart)window._bdHeart=setInterval(()=>{
-      if(!busy&&document.visibilityState==='visible'&&state?.status==='active'){
-        DrillAPI.heartbeat(attemptId,true).then(snap=>{
-          const changed=snap.status!==state?.status||snap.current_index!==state?.current_index||snap.section_index!==state?.section_index;
-          state=snap;offset=Date.parse(snap.server_now)-Date.now();
-          if(changed)render();else setQuestionClock();
-        }).catch(()=>{});
+      if(!busy&&!savePending&&document.visibilityState==='visible'&&state?.status==='active'){
+        const epoch=mutationEpoch;
+        DrillAPI.heartbeat(attemptId,true).then(snap=>{acceptBackground(snap,epoch)}).catch(()=>{});
       }
     },8000);
   }
@@ -453,12 +493,9 @@
       DrillAPI.heartbeat(attemptId,false).catch(()=>{});
     }else{
       questionClock.running=false;
-      DrillAPI.heartbeat(attemptId,true,true).then(snap=>{
-        const changed=snap.status!==state?.status||snap.current_index!==state?.current_index||snap.section_index!==state?.section_index;
-        state=snap;offset=Date.parse(snap.server_now)-Date.now();
-        if(changed)render();else setQuestionClock();
-        tick();
-      }).catch(()=>refresh());
+      const epoch=mutationEpoch;
+      DrillAPI.heartbeat(attemptId,true,true).then(snap=>{acceptBackground(snap,epoch)})
+        .catch(()=>refresh());
     }
   });
   if(params.get('mode')==='analyse') return; // handled by read-only original-UI analyse adapter
