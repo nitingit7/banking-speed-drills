@@ -71,7 +71,7 @@
     setText('.instMockName, .mockName',state?.test_title||pending?.test_title||'Banking Mock Test');
     setText('.candOrigName, .candOriginalName, .userName1, .decl-cand-name',name);
     setText('.mockCandId','Private Practice');
-    if($('exam_name_h1'))$('exam_name_h1').textContent='BANKING SPEED DRILL';
+    if($('exam_name_h1'))$('exam_name_h1').textContent='BANKING MOCK TEST';
   }
   function sectionInfo(){return state?.active_section||{subject:'Mock Test',start:0,count:state?.total||0,seconds_per_question:state?.seconds_per_question||(state?.mode==='challenge'?30:40),deadline_at:state?.overall_deadline_at};}
   function sectionPlanSeconds(){
@@ -87,8 +87,9 @@
     const first=text.querySelector('ol li');
     if(first)first.textContent='Maximum examination time is '+durationText(sectionPlanSeconds())+' for '+count+' questions. Each selected subject has a separate server-controlled section timer.';
     const items=[...text.querySelectorAll('li')];
-    const navigation=items.find(li=>li.textContent.includes('question number in the Question Palette'));
-    if(navigation){const guide=navigation.querySelector('ol');if(!guide){navigation.textContent='Click a later question number in the palette to move forward. Palette navigation does not save a new answer; use Save & Next to save.'}}
+    // Update only the nested palette instruction; preserve the original instruction list.
+    const navigation=items.find(li=>li.textContent.includes('question number in the Question Palette')&&!li.querySelector('li'));
+    if(navigation){navigation.textContent='Click any question number in the palette to revisit an answered, skipped or unvisited question. This does not save an unsaved choice; use Save & Next or Mark for Review & Next to save.'}
     const sections=items.find(li=>li.textContent.includes('shuffle between sections'));
     if(sections)sections.textContent='You may navigate within the current section. After a section is submitted or its time expires, it is locked and the next subject begins. Completed sections cannot be reopened.';
     const language=items.find(li=>li.textContent.includes('change the language during the exam'));
@@ -113,7 +114,7 @@
       const cell=create('td',null,v);cell.style.cssText='padding:10px;border:1px solid #9faebe;font-weight:700;background:#f3f8fc';total.append(cell)
     }rows.append(total);table.append(rows);decl.append(table);
     const scoring=create('p',null,'Marking: +1 for correct, −0.25 for incorrect, 0 for unanswered.');decl.append(scoring);
-    const directions=create('p',null,'You can navigate forward within the current subject using the question palette; going backward is disabled. Once you submit a subject, or its time runs out, it is locked and you move to the next subject. Subject order is randomized by the VM.');decl.append(directions);
+    const directions=create('p',null,'You can visit or revisit any question in this mock by clicking its number in the question palette. A palette jump does not save a newly selected answer; use Save & Next or Mark for Review & Next to save. The server countdown continues until the mock ends.');decl.append(directions);
     const timerNote=create('p',null,isResume?'This test was started earlier. Its server clock has been running continuously, including while your browser was closed.':'Your VM starts the first section timer only after you click “I am ready to begin”. Each section has its own countdown. All timers continue even if you close the browser.');
     timerNote.style.cssText='margin-top:14px;font-weight:600';decl.append(timerNote);
   }
@@ -143,7 +144,7 @@
       try{
         const created=await DrillAPI.start(pending.mode,pending.keys,pending.count,pending.quotas||{},pending.section_seconds||{});
         if(!created?.id)throw new Error('The VM did not return an attempt ID');
-        attemptId=created.id;history.replaceState(null,'','drill.html?attempt='+encodeURIComponent(attemptId));
+        attemptId=created.id;history.replaceState(null,'','mock-drill.html?attempt='+encodeURIComponent(attemptId));
         sessionStorage.removeItem(pendingKey);
         state=await DrillAPI.current(attemptId);offset=Date.parse(state.server_now)-Date.now();newAttempt=true;activate();
       }catch(e){warn('Unable to start mock test: '+e.message);begin.disabled=false}
@@ -175,7 +176,7 @@
   function questionPaperModal(){
     const box=$('modal-qpaper-body');if(!box||!state)return;
     box.replaceChildren();
-    box.append(create('p',null,'Use the numbered palette to navigate forward between questions. Answers are saved only using Save & Next or Mark for Review & Next.'));
+    box.append(create('p',null,'Use any question number in the palette to revisit answered, skipped or unvisited questions. A palette jump does not save your current unsaved choice; use Save & Next or Mark for Review & Next.'));
     const list=create('div');list.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:16px 0';
     (state.statuses||[]).forEach((st,i)=>{const n=create('span','tipIcon numpan '+paletteClass(st),i+1);n.title='Question '+(i+1)+': '+st;list.append(n)});
     box.append(list);
@@ -281,7 +282,7 @@
       el.title=s.closed?'Section completed · locked':i===active?'Current section':'Opens after previous section';
       el.style.opacity=i===active?'1':s.closed?'.55':'.78';
     }
-    setText('#viewSection b',sectionInfo().subject);
+    setText('#viewSection b, .sectionName, .subject_name, .viewSection b',sectionInfo().subject);
     if($('rightSectionDiv2')){const h=$('rightSectionDiv2').querySelector('.header b');if(h)h.textContent=sectionInfo().subject;}
     if($('q-timer'))$('q-timer').style.display='none';
   }
@@ -306,7 +307,7 @@
     setText('.answeredCount',s.answered);setText('.notAnsweredCount',s.notanswered);setText('.notVisitedCount',s.notvisited);setText('.markedCount',s.marked);setText('.markedAnsweredCount',s.markedanswered);
   }
   async function navigateTo(index){
-    const sec=sectionInfo();if(busy||!state||state.status!=='active'||!Number.isInteger(index)||index<sec.start||index>=sec.start+sec.count||index<=state.current_index)return;
+    const sec=sectionInfo();if(busy||!state||state.status!=='active'||!Number.isInteger(index)||index<sec.start||index>=sec.start+sec.count||index===state.current_index)return;
     busy=true;
     try{
       await saveQueue.catch(()=>{});
@@ -343,7 +344,6 @@
     const question=create('div','textHighlighter drill-text-question',q.question_text||q.text||'Question unavailable.');
     if(q.question_html&&window.MockRich)MockRich.set(question,q.question_html);
     question.style.cssText='width:98%;margin-left:5px;font-family:Arial,verdana,helvetica,sans-serif;padding-bottom:10px;padding-top:10px';
-    if(q.shared_passage_html&&window.MockRich){const passage=create('div','mock-source-passage');MockRich.set(passage,q.shared_passage_html);host.append(passage)}
     host.append(question);
     const imgData=q.question_image_data||'';
     if(/^data:image\/(png|jpeg|webp|gif);base64,/.test(imgData)){
@@ -352,6 +352,7 @@
     }
     const choices=create('div','removeAria');choices.style.cssText='width:100%;font-family:Arial,verdana,helvetica,sans-serif;margin-top:5px';choices.setAttribute('role','radiogroup');
     const wrap=create('div');for(let i=0;i<(q.options||[]).length;i++)wrap.append(makeAnswerOption(q.options[i],i));choices.append(wrap);host.append(choices);
+    if(window.MockCBTLayout)MockCBTLayout.apply(host,q.shared_passage_html||'');
     lastChoice=state.choice??null;
     updateSectionChrome();updatePalette();
     const title=$('exam_name_h1');if(title)title.textContent='BANKING SPEED DRILL';

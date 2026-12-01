@@ -124,10 +124,7 @@
       if(questionTarget&&q.question_html)MockRich.set(questionTarget,q.question_html);
       const optionTargets=document.querySelectorAll('#quesAnsContent .opt-text');
       (q.options_html||[]).forEach((html,i)=>{if(optionTargets[i])MockRich.set(optionTargets[i],html)});
-      if(q.shared_passage_html){
-        const passage=create('div','mock-source-passage');MockRich.set(passage,q.shared_passage_html);
-        const host=document.getElementById('quesAnsContent');if(host)host.insertBefore(passage,host.firstChild);
-      }
+
     }
     // A single bookmark control per reviewed question. The completed-result API
     // supplies its immutable PocketBase question ID. Place the same control in
@@ -228,6 +225,7 @@
         });
       }
     }
+    if(window.MockCBTLayout)MockCBTLayout.apply($('quesAnsContent'),q.shared_passage_html||'');
     const badge=$('q-timer');if(badge){
       const recorded=q.time_spent_seconds!==null&&q.time_spent_seconds!==undefined&&Number.isFinite(Number(q.time_spent_seconds));
       badge.textContent=recorded?formatQuestionTime(q.time_spent_seconds):'Not recorded';
@@ -256,15 +254,15 @@
     for(const name of ['instructions','declaration','exam']){
       const s=$('screen-'+name);if(s)s.style.display=name==='exam'?'block':'none';
     }
-    document.querySelectorAll('.instMockName,.mockName').forEach(el=>el.textContent='Banking Speed Drill');
-    if($('exam_name_h1'))$('exam_name_h1').textContent='BANKING SPEED DRILL';
-    document.querySelectorAll('.groupName').forEach(el=>el.textContent='Speed Drill');
-    document.querySelectorAll('#viewSection b,#Physics,.subjectName').forEach(el=>{el.textContent='Speed Drill';el.title='Speed Drill';});
+    document.querySelectorAll('.instMockName,.mockName').forEach(el=>el.textContent='Banking Mock Test');
+    if($('exam_name_h1'))$('exam_name_h1').textContent='BANKING MOCK TEST';
+    document.querySelectorAll('.groupName').forEach(el=>el.textContent='Mock Test');
+    document.querySelectorAll('#viewSection b,#Physics,.subjectName,.sectionName,.subject_name').forEach(el=>{el.textContent=data.sections?.[0]?.subject||'Mock Test';el.title=data.sections?.[0]?.subject||'Mock Test';});
     document.querySelectorAll('#sections .subject-name').forEach((el,i)=>{
-      if(i)el.style.display='none';else el.querySelectorAll('.sectionName').forEach(x=>x.textContent='Speed Drill');
+      if(i)el.style.display='none';else el.querySelectorAll('.sectionName').forEach(x=>x.textContent=data.sections?.[0]?.subject||'Mock Test');
     });
     document.querySelectorAll('#sectionId1,#sectionId2').forEach(el=>{const wrap=el.closest('.swiper-slide')||el;wrap.style.display='none';});
-    const title=$('rightSectionDiv2')?.querySelector('.header b');if(title)title.textContent='Speed Drill';
+    const title=$('rightSectionDiv2')?.querySelector('.header b');if(title)title.textContent=data.test_title||'Mock Test';
     for(const el of document.querySelectorAll('.candOrigName,.candOriginalName,.userName1,.decl-cand-name'))el.textContent=DrillAPI.auth()?.displayName||'Candidate';
     for(const key of ['underreview','clearResponse','savenext','finalSubmit','finalSubmitMbl','savenextGroup',
       'underreviewMbl','clearResponseMbl','savenextMbl','optionselectionButton','optionselectionButtonMb1']){
