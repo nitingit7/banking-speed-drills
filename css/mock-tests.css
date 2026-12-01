@@ -76,23 +76,8 @@ body.mock-cbt-mode #screen-exam .mock-cbt-response .opt-text,
 body.mock-cbt-mode #screen-exam .mock-cbt-response .opt-prefix,
 body.mock-cbt-mode #screen-exam .mock-cbt-response .labelForOptText,
 body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .solution-content {font-size:18px!important;line-height:1.6!important;}
-/* Analyse is a review page, not a locked live exam. Restore native page scrolling. */
-html:has(body.exam-page.mock-cbt-mode.bankdrills-analyse-mode),
-body.mock-cbt-mode.bankdrills-analyse-mode {height:auto!important;min-height:100vh!important;overflow-y:auto!important;overflow-x:hidden!important;}
-body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam {position:relative!important;inset:auto!important;height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;}
-body.mock-cbt-mode.bankdrills-analyse-mode #wrapper,
-body.mock-cbt-mode.bankdrills-analyse-mode #minwidth,
-body.mock-cbt-mode.bankdrills-analyse-mode #questionContent,
-body.mock-cbt-mode.bankdrills-analyse-mode #Questn_Area,
-body.mock-cbt-mode.bankdrills-analyse-mode #currentQues,
-body.mock-cbt-mode.bankdrills-analyse-mode #quesOuterDiv,
-body.mock-cbt-mode.bankdrills-analyse-mode #quesAnsContent,
-body.mock-cbt-mode.bankdrills-analyse-mode #currentQues .leftDiv {height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;}
-body.mock-cbt-mode.bankdrills-analyse-mode #currentQues .leftDiv {float:none!important;}
-body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .mock-cbt-layout {height:auto!important;align-items:start;}
-body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .mock-cbt-reference,
-body.mock-cbt-mode.bankdrills-analyse-mode #screen-exam .mock-cbt-response {overflow:visible!important;max-height:none!important;}
-body.mock-cbt-mode.bankdrills-analyse-mode #scroll-warning-banner {display:none!important;}
+/* v12.14.4: Analyse and live mocks share a fixed shell with independently scrollable
+   passage/question/palette. See mock-scroll-v12_14_4.css (loaded after this file). */
 /* Reuse existing result cards, adding only a compact selector and reattempt action. */
 .mock-result-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;}
 .mock-result-heading h3{margin:0!important;}

@@ -1,0 +1,157 @@
+/* v12.14.4 MOCK-ONLY scroll layout: no changes to the Speed Drill UI.
+   Fixes legacy whole-page scrolling in Analyse, clipped palette and content
+   hidden by fixed action footer. Pane scroll works via wheel, trackpad, touch.
+*/
+html:has(body.exam-page.mock-cbt-mode),
+body.exam-page.mock-cbt-mode {
+  height:100%!important;
+  overflow:hidden!important;
+  overscroll-behavior:none;
+}
+body.exam-page.mock-cbt-mode #screen-exam {
+  display:block;
+  position:fixed!important;
+  top:0!important;left:0!important;right:0!important;bottom:0!important;
+  width:100%!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+  overflow:hidden!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam #wrapper,
+body.exam-page.mock-cbt-mode #screen-exam #minwidth {
+  height:100%!important;max-height:100%!important;min-height:0!important;
+  width:100%!important;min-width:0!important;overflow:hidden!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam #candidateConsoleId,
+body.exam-page.mock-cbt-mode #screen-exam #questionContent,
+body.exam-page.mock-cbt-mode #screen-exam #Questn_Area {
+  max-height:100dvh!important;min-height:0!important;overflow:hidden!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam #questionContent {
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  float:none!important;box-sizing:border-box!important;
+}
+/* Prevent a zero-height legacy rightDivision from claiming the full row and
+   pushing the question area into the 250px palette column. */
+@media(min-width:768px){
+  body.exam-page.mock-cbt-mode #screen-exam #Questn_Area {
+    display:block!important;position:relative!important;float:left!important;
+    width:calc(100% - 255px)!important;max-width:calc(100% - 255px)!important;
+    min-width:0!important;box-sizing:border-box!important;
+  }
+}
+/* Header stays outside the scrollable question region. Its natural height is
+   accounted for by the geometry-based --mock-question-height measurement. */
+body.exam-page.mock-cbt-mode #screen-exam #currentQues {
+  width:100%!important;max-width:100%!important;
+  height:var(--mock-question-height,calc(100dvh - 220px))!important;
+  min-height:0!important;max-height:none!important;
+  display:flex!important;flex-direction:column!important;
+  position:relative!important;overflow:hidden!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam #currentQues>.questionTypeCont,
+body.exam-page.mock-cbt-mode #screen-exam #currentQues>#Questn_Innr_Div_section {
+  flex:0 0 auto!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam #quesOuterDiv {
+  display:flex!important;flex-direction:column!important;
+  flex:1 1 auto!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:hidden!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam #currentQues .leftDiv {
+  float:none!important;width:100%!important;height:100%!important;
+  min-height:0!important;max-height:none!important;
+  padding-bottom:0!important;display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;box-sizing:border-box!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam #divHeader_id {
+  flex:0 0 auto!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent.Ans_Area {
+  flex:1 1 auto!important;min-height:0!important;height:auto!important;
+  display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout {
+  flex:1 1 auto!important;min-height:0!important;height:100%!important;
+  display:grid!important;grid-template-rows:minmax(0,1fr)!important;
+  overflow:hidden!important;align-items:stretch!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout>.mock-cbt-reference,
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout>.mock-cbt-response {
+  min-height:0!important;max-height:100%!important;
+  height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-gutter:stable;
+  padding-bottom:46px!important;
+  box-sizing:border-box!important;
+  scrollbar-width:thin;
+}
+/* Keep short directions within the question column, not as another scroll box. */
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-short-direction {
+  overflow:visible!important;height:auto!important;max-height:none!important;
+  padding-bottom:10px!important;
+}
+/* The palette's legend, filters, and 'Choose a Question' heading remain fixed.
+   Only its numbered list scrolls; the last row has additional clearance. */
+@media(min-width:768px){
+  body.exam-page.mock-cbt-mode:not(.is-compare-mode) #rightDivision #col2.Rght_Section.column {
+    bottom:auto!important;
+    height:var(--mock-palette-height,calc(100dvh - 201px))!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    display:flex!important;flex-direction:column!important;
+  }
+}
+body.exam-page.mock-cbt-mode #rightDivision #col2 .collapsebel_panel,
+body.exam-page.mock-cbt-mode #rightDivision #rightSectionDiv2 {
+  min-height:0!important;overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;
+}
+body.exam-page.mock-cbt-mode #rightDivision #question_area {
+  flex:1 1 auto!important;min-height:0!important;height:auto!important;
+  overflow:hidden!important;
+}
+body.exam-page.mock-cbt-mode #rightDivision #num_panel_box {
+  top:0!important;left:0!important;right:0!important;bottom:0!important;
+  width:100%!important;height:100%!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-gutter:stable;
+}
+body.exam-page.mock-cbt-mode #rightDivision #numberpanelQues {
+  min-height:100%;padding-bottom:52px!important;
+  box-sizing:border-box!important;
+}
+body.exam-page.mock-cbt-mode #rightDivision #numberpanelQues::after {
+  content:"";display:block;clear:both;
+}
+/* The bottom action area is still fixed, but the content region stops above it. */
+body.exam-page.mock-cbt-mode #screen-exam #buttons-div-id {
+  position:fixed!important;bottom:0!important;left:0!important;right:0!important;
+}
+/* Small screens: one normal scroller for the vertically stacked passage and
+   question (there are no side-by-side columns at phone width). Palette stays
+   off-canvas with its own number-list scroller. */
+@media(max-width:767px){
+  body.exam-page.mock-cbt-mode #screen-exam #Questn_Area {
+    width:100%!important;max-width:100%!important;float:none!important;
+  }
+  body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout {
+    display:block!important;height:100%!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior-y:contain;
+    scrollbar-gutter:stable;
+    padding-bottom:40px!important;
+    -webkit-overflow-scrolling:touch;
+  }
+  body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout>.mock-cbt-reference,
+  body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout>.mock-cbt-response {
+    height:auto!important;max-height:none!important;overflow:visible!important;
+    padding-bottom:18px!important;
+  }
+  body.exam-page.mock-cbt-mode #rightDivision #col2.Rght_Section.column {
+    bottom:auto!important;height:calc(100dvh - 54px)!important;
+    max-height:none!important;overflow:hidden!important;
+  }
+}
