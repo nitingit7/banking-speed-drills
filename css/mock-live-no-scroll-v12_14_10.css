@@ -1,0 +1,34 @@
+/* Banking Drill v12.14.10 — mock LIVE EXAM no-scroll correction.
+   v12.14.4 incorrectly enabled passage/question scrolling during a live test.
+   Analyse remains independently scrollable, and the numbered question palette
+   remains scrollable so all questions (e.g. Q40) are reachable.
+   Scopes only to the mock test page, never to the standard Speed Drill page.
+*/
+
+/* Freeze the passage, statement, choices and the one-pane mobile content during
+   an ACTIVE mock exam. The body/shell were already fixed in v12.14.4. */
+body.exam-page.mock-cbt-mode:not(.bankdrills-analyse-mode) #screen-exam #quesAnsContent .mock-cbt-layout,
+body.exam-page.mock-cbt-mode:not(.bankdrills-analyse-mode) #screen-exam #quesAnsContent .mock-cbt-layout > .mock-cbt-reference,
+body.exam-page.mock-cbt-mode:not(.bankdrills-analyse-mode) #screen-exam #quesAnsContent .mock-cbt-layout > .mock-cbt-response {
+  overflow-x:hidden!important;
+  overflow-y:hidden!important;
+  overscroll-behavior:none!important;
+  scrollbar-width:none!important;
+  -webkit-overflow-scrolling:auto!important;
+}
+
+/* A common wrapper appears around standalone questions without a shared
+   passage; it must not create an independent scroller. */
+body.exam-page.mock-cbt-mode:not(.bankdrills-analyse-mode) #screen-exam #quesAnsContent {
+  overflow:hidden!important;
+}
+
+@media (max-width:767px) {
+  /* v12.14.4 enabled scrolling on the mobile .mock-cbt-layout itself.
+     Revoke it ONLY for the live exam; keep it for completed Analyse. */
+  body.exam-page.mock-cbt-mode:not(.bankdrills-analyse-mode) #screen-exam #quesAnsContent .mock-cbt-layout {
+    overflow-y:hidden!important;
+    overscroll-behavior:none!important;
+    touch-action:pan-x!important;
+  }
+}

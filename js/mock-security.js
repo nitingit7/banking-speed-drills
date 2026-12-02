@@ -716,11 +716,12 @@
       if (isInsideScrollableModal(e.target)) {
         return; // Instructions and Question Paper modal body are exempt
       }
-      // Mock CBT v12.14.4 only: permit native wheel/trackpad scrolling within
-      // passage, question/solution, and the numbered palette. The page itself
-      // stays locked. This file is a mock-only clone of the unchanged drill security.
+      // Mock v12.14.10: the LIVE exam is non-scrollable. Keep the numbered
+      // palette scrollable so every question remains reachable, but DO NOT
+      // exempt the passage, question or options from the wheel lock.
+      // Completed-attempt Analyse is exempt above via isExamScreenActive().
       if (document.body.classList.contains('mock-cbt-mode') && e.target?.closest &&
-          e.target.closest('.mock-cbt-reference, .mock-cbt-response, #num_panel_box')) return;
+          e.target.closest('#num_panel_box')) return;
 
       e.preventDefault();
       showScrollDisabledBanner();
@@ -746,8 +747,10 @@
       if (window.innerWidth <= 900) return;
       if (!isExamScreenActive()) return;
       if (isInsideScrollableModal(e.target)) return;
+      // Only allow keyboard-scrolling the numbered palette in the live mock;
+      // completed Analyse and the Instruction/Question Paper modals are exempt.
       if (document.body.classList.contains('mock-cbt-mode') && e.target?.closest &&
-          e.target.closest('.mock-cbt-reference, .mock-cbt-response, #num_panel_box')) return;
+          e.target.closest('#num_panel_box')) return;
 
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;

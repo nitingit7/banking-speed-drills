@@ -5,7 +5,12 @@ window.MockRich=(()=>{'use strict';
   function allowedImage(s){
     try{const u=new URL(s,location.href);
       if(u.protocol!=='https:')return false;
-      return (u.hostname==='cdn.guidely.in'&&u.pathname.startsWith('/editor/mockQuestions/')&&/\.(jpe?g|png|webp)$/i.test(u.pathname)) ||
+      const guidely=(u.hostname==='cdn.guidely.in'&&u.pathname.startsWith('/editor/mockQuestions/')&&/\.(jpe?g|png|webp)$/i.test(u.pathname));
+      // Source SVGs are image resources only: never insert inline <svg> markup.
+      const smartkeeda=(u.origin==='https://in-maa-1.linodeobjects.com'&&
+        u.pathname.startsWith('/smartkeeda-assets/testzoneassets/images/myfiles/images2/')&&
+        /\.(svg|jpe?g|png|webp)$/i.test(u.pathname));
+      return guidely||smartkeeda||
        (u.origin===location.origin&&u.pathname.includes('/images/mock-media/'));
     }catch(_){return false}
   }
