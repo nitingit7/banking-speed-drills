@@ -8,7 +8,11 @@
   const pendingKey='bankdrills_mock_pending_start_v1';
   const params=new URLSearchParams(location.search);
   let attemptId=params.get('attempt'), pending=null, state=null, offset=0;
-  let busy=false,refreshing=false,saveQueue=Promise.resolve(),lastChoice=null;
+  let busy=false,refreshing=false,lastChoice=null;
+  // v12.14.14: a strictly ordered mutation queue. The screen may advance
+  // optimistically, but server writes are never sent out of sequence.
+  let actionTail=Promise.resolve(),pendingActions=0,actionGeneration=0,recoveringActions=false;
+  let lastDisplayMs=null;
   // Stale background snapshots must never overwrite a newer user action.
   let mutationEpoch=0, savePending=0, lastSnapshotMs=0, paletteStamp='';
   let queuedPaletteTarget=null;
@@ -22,7 +26,7 @@
   let preloadTask=null,preloadRetry=null,preloadFailures=0,preloadErrorsTotal=0,preloadLastError='',preloadLastMs=null;
   let wantedTransition=null, lastMove={type:'none',cached:null,serverMs:null};
   const preloadStats=()=>({status:preloadTask?'loading':questionCache.size>=Number(state?.total||Infinity)?'ready':preloadFailures?'retrying':'pending',
-    cached:questionCache.size,total:Number(state?.total||0),failures:preloadFailures,totalFailures:preloadErrorsTotal,lastMove,
+    cached:questionCache.size,total:Number(state?.total||0),failures:preloadFailures,totalFailures:preloadErrorsTotal,lastMove,pendingActions,displayMs:lastDisplayMs,
     lastRequestMs:preloadLastMs,lastError:preloadLastError});
   window.BankingMockNavigationDiagnostics=()=>Object.freeze(preloadStats());
   function rememberQuestion(snap){
@@ -68,7 +72,7 @@
       // destination the moment the cache arrives, without waiting for the
       // independent server navigation confirmation.
       const pending=wantedTransition;
-      if(pending&&busy&&state?.status==='active'&&state.current_index===pending.from&&
+      if(pending&&pendingActions>0&&state?.status==='active'&&state.current_index===pending.from&&
          questionCache.has(pending.index)){
         if(showImmediateQuestion(pending.index,pending.stagedAnswer)){wantedTransition=null;lastMove={...lastMove,cached:true};}
       }
@@ -104,7 +108,7 @@
     if(statuses[index]==='not-visited')statuses[index]='not-answered';
     state={...state,current_index:index,question:questionCache.get(index),
       statuses,choice:savedChoices.get(index)??null,question_time_seconds:savedSeconds.get(index)||0};
-    render();tick();return true;
+    const t0=performance.now();render();lastDisplayMs=Math.round(performance.now()-t0);tick();return true;
   }
   function applyServerMove(snap){
     const sameQuestion=state?.status==='active'&&snap?.status==='active'&&
@@ -176,8 +180,39 @@
   // Real failures still go through the visible warn() error message.
   function actionStatus(_message){}
   function updateActionStatus(_message){}
+  // Send mutations one by one, preserving exact click order. A failure makes
+  // later queued mutations unsafe (their indices may no longer match): discard
+  // them and reload PocketBase's actual state. Never blindly repeat writes.
+  function queueMutation(kind,request){
+    pendingActions++;
+    const generation=actionGeneration;
+    actionTail=actionTail.catch(()=>{}).then(async()=>{
+      if(generation!==actionGeneration)return;
+      const began=performance.now();
+      const snapshot=await request();
+      if(generation!==actionGeneration)return;
+      lastMove={...lastMove,type:kind,serverMs:Math.round(performance.now()-began)};
+      pendingActions--;
+      // Do not let an earlier acknowledgement replace a later cached screen.
+      // Reconcile the authoritative snapshot when the final write commits.
+      if(pendingActions===0){
+        wantedTransition=null;
+        applyServerMove(snapshot);
+      }
+    }).catch(async err=>{
+      if(generation!==actionGeneration)return;
+      actionGeneration++;
+      pendingActions=0;
+      wantedTransition=null;
+      recoveringActions=true;
+      warn('Could not confirm a mock action; reloading saved state. '+String(err?.message||err));
+      try{await refresh(true)}catch(_){/* refresh displays its own warning */}
+      finally{recoveringActions=false;}
+    });
+    return actionTail;
+  }
   function acceptBackground(snap,epoch){
-    if(!snap||busy||savePending||epoch!==mutationEpoch)return false;
+    if(!snap||busy||pendingActions||recoveringActions||savePending||epoch!==mutationEpoch)return false;
     const when=Date.parse(snap.server_now||'');
     if(Number.isFinite(when)&&when<lastSnapshotMs)return false;
     if(Number.isFinite(when))lastSnapshotMs=when;
@@ -340,8 +375,8 @@
     try{
       // The supplied original mock exam commits the current response when Submit
       // is opened. Match that behavior without exposing scoring on the client.
-      await saveQueue.catch(()=>{});
-      if(state.status!=='active')return;
+      await actionTail.catch(()=>{});
+      if(state.status!=='active'||recoveringActions)return;
       const currentChoice=choice();
       if(currentChoice!== (state.choice??null)){
         const status=(state.statuses||[])[state.current_index];
@@ -368,7 +403,8 @@
     finally{busy=false;actionStatus('');if(confirm&&box?.querySelector('table'))confirm.disabled=false;afterNavigation()}
   }
   async function submit(){if(!state)return;if(busy){actionStatus('Processing your previous action…');return;}busy=true;mutationEpoch++;updateActionStatus('Submitting mock test…');
-    try{await saveQueue.catch(()=>{});
+    try{await actionTail.catch(()=>{});
+      if(recoveringActions||state?.status!=='active')return;
       const prev=sectionInfo().subject;
       recordActionSnapshot(await DrillAPI.submit(attemptId,state.section_index??null));
       if(state.status==='completed'){location.replace('mock-result.html?attempt='+encodeURIComponent(attemptId));return}
@@ -456,24 +492,17 @@
     for(const st of (state.statuses||[]).slice(stStart,stEnd)){if(st==='answered')s.answered++;else if(st==='not-answered')s.notanswered++;else if(st==='marked')s.marked++;else if(st==='answered-marked')s.markedanswered++;else s.notvisited++}
     setText('.answeredCount',s.answered);setText('.notAnsweredCount',s.notanswered);setText('.notVisitedCount',s.notvisited);setText('.markedCount',s.marked);setText('.markedAnsweredCount',s.markedanswered);
   }
-  async function navigateTo(index){
-    const sec=sectionInfo();if(!state||state.status!=='active'||!Number.isInteger(index)||index<sec.start||index>=sec.start+sec.count)return;
-    if(busy){queuedPaletteTarget=index;actionStatus('Processing your previous action…');return;}
+  function navigateTo(index){
+    const sec=sectionInfo();
+    if(!state||state.status!=='active'||!Number.isInteger(index)||
+       index<sec.start||index>=sec.start+sec.count)return;
+    if(busy||recoveringActions)return;
     if(index===state.current_index)return;
-    busy=true;mutationEpoch++;updateActionStatus('Opening question '+(index-sec.start+1)+'…');
-    const originalIndex=state.current_index;
-    // Display the cached destination without waiting for VM latency.
-    // A rejected/failed mutation is reconciled from PocketBase below.
+    mutationEpoch++;
+    // A palette jump intentionally does NOT save an unsaved radio choice.
+    // Cached content appears immediately, even if earlier writes are in flight.
     previewTransition(index,null,'palette');
-    const startedAt=performance.now();
-    try{
-      await saveQueue.catch(()=>{});
-      if(!state||state.status!=='active')return;
-      const response=await DrillAPI.navigate(attemptId,index);
-      lastMove={...lastMove,serverMs:Math.round(performance.now()-startedAt)};
-      wantedTransition=null;applyServerMove(response);
-    }catch(e){wantedTransition=null;warn(e);await refresh(true)}
-    finally{busy=false;actionStatus('');afterNavigation()}
+    queueMutation('palette',()=>DrillAPI.navigate(attemptId,index));
   }
   function makeAnswerOption(value,i){
     const label=create('label','optionLabel');label.setAttribute('for','drill-choice-'+(i+1));
@@ -519,44 +548,30 @@
   }
   function choice(){return Number(document.querySelector('input[name="drill_option"]:checked')?.value)||null}
   function saveChoice(value,mark=false){
-    if(!state||state.status!=='active'||busy)return saveQueue;
+    if(!state||state.status!=='active'||busy||recoveringActions)return actionTail;
     const idx=state.current_index;
-    lastChoice=value;mutationEpoch++;savePending++;
-    saveQueue=saveQueue.catch(()=>{}).then(async()=>{
-      if(!state||state.status!=='active'||state.current_index!==idx)return;
-      const snapshot=await DrillAPI.answer(attemptId,idx,value,mark);
-      recordActionSnapshot(snapshot);
-      if(snapshot.status!=='active'||snapshot.current_index!==idx)render();
-      else{lastChoice=value;updatePalette();setQuestionClock();}
-    }).catch(async e=>{warn(e);await refresh(true)})
-      .finally(()=>{savePending=Math.max(0,savePending-1)});
-    return saveQueue;
+    lastChoice=value;mutationEpoch++;
+    // Reflect Clear Response locally without waiting for the round trip.
+    savedChoices.set(idx,value);
+    const statuses=[...(state.statuses||[])];
+    statuses[idx]=mark?(value?'answered-marked':'marked'):(value?'answered':'not-answered');
+    state={...state,choice:value,statuses};
+    updatePalette();
+    return queueMutation('clear-response',()=>DrillAPI.answer(attemptId,idx,value,mark));
   }
-  async function advance(mark){
-    if(!state||state.status!=='active')return;
-    if(busy){actionStatus('Processing your previous action…');return;}
-    busy=true;mutationEpoch++;updateActionStatus(mark?'Marking question for review…':'Saving answer and opening next question…');
-    selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=true);
+  function advance(mark){
+    if(!state||state.status!=='active'||busy||recoveringActions)return;
+    mutationEpoch++;
     const idx=state.current_index,chosen=choice()??lastChoice;
     const target=Math.min(idx+1,state.total-1);
-    // One atomic VM request replaces the previous serial answer + advance calls.
-    // Cached source-only question content makes the transition visible immediately.
+    // Never disable Save & Next while an earlier question is saving. Queue
+    // the exact index and selected option for every click in order.
     if(target!==idx)previewTransition(target,{choice:chosen,mark},mark?'review-next':'save-next');
-    const startedAt=performance.now();
-    try{
-      await saveQueue.catch(()=>{});
-      if(state.status!=='active')return;
-      const response=await DrillAPI.saveNext(attemptId,idx,chosen,mark);
-      lastMove={...lastMove,serverMs:Math.round(performance.now()-startedAt)};
-      // An action may finish before the catalogue is ready. Preserve its
-      // confirmed selection so a later cache hit restores it correctly.
-      if(response?.status==='active'||response?.status==='completed')savedChoices.set(idx,chosen);
-      wantedTransition=null;applyServerMove(response);
-    }catch(e){wantedTransition=null;warn(e);await refresh(true)}
-    finally{busy=false;actionStatus('');selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=false);afterNavigation()}
+    return queueMutation(mark?'review-next':'save-next',()=>
+      DrillAPI.saveNext(attemptId,idx,chosen,mark));
   }
   async function refresh(force=false){
-    if((refreshing&&!force)||!attemptId||(!force&&(busy||savePending)))return;
+    if((refreshing&&!force)||!attemptId||(!force&&(busy||pendingActions||recoveringActions||savePending)))return;
     refreshing=true;const epoch=mutationEpoch;
     try{
       const snap=await DrillAPI.current(attemptId);
@@ -614,9 +629,9 @@
       newAttempt=false;acceptBackground(snap,initialEpoch);
     }).catch(()=>{});
     if(!window._bdTick)window._bdTick=setInterval(tick,500);
-    if(!window._bdRefresh)window._bdRefresh=setInterval(()=>{if(!busy&&!savePending)refresh()},12000);
+    if(!window._bdRefresh)window._bdRefresh=setInterval(()=>{if(!busy&&!pendingActions&&!savePending)refresh()},12000);
     if(!window._bdHeart)window._bdHeart=setInterval(()=>{
-      if(!busy&&!savePending&&document.visibilityState==='visible'&&state?.status==='active'){
+      if(!busy&&!pendingActions&&!savePending&&document.visibilityState==='visible'&&state?.status==='active'){
         const epoch=mutationEpoch;
         DrillAPI.heartbeat(attemptId,true).then(snap=>{acceptBackground(snap,epoch)}).catch(()=>{});
       }
@@ -633,6 +648,11 @@
       const epoch=mutationEpoch;
       DrillAPI.heartbeat(attemptId,true,true).then(snap=>{acceptBackground(snap,epoch)})
         .catch(()=>refresh());
+    }
+  });
+  window.addEventListener('beforeunload',e=>{
+    if(pendingActions>0&&state?.status==='active'){
+      e.preventDefault();e.returnValue='';
     }
   });
   if(params.get('mode')==='analyse') return; // handled by read-only original-UI analyse adapter
