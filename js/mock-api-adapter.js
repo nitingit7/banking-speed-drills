@@ -47,6 +47,8 @@
   DrillAPI.answer=(attempt,index,choice,mark_for_review=false)=>req('mock-attempts/'+id(attempt)+'/answer','POST',{index,choice,mark_for_review});
   DrillAPI.navigate=(attempt,index)=>req('mock-attempts/'+id(attempt)+'/navigate','POST',{index});
   DrillAPI.advance=(attempt,index)=>req('mock-attempts/'+id(attempt)+'/advance','POST',{index});
+  DrillAPI.saveNext=(attempt,index,choice,mark_for_review=false)=>req('mock-attempts/'+id(attempt)+'/save-next','POST',{index,choice,mark_for_review});
+  DrillAPI.mockQuestionCatalog=attempt=>req('mock-attempts/'+id(attempt)+'/question-catalog');
   DrillAPI.submit=attempt=>req('mock-attempts/'+id(attempt)+'/submit','POST',{});
   DrillAPI.heartbeat=(attempt,visible=true,resuming=false)=>req('mock-attempts/'+id(attempt)+'/heartbeat','POST',{visible,resuming});
   DrillAPI.result=attempt=>req('mock-attempts/'+id(attempt)+'/result');

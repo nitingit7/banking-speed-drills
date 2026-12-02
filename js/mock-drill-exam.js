@@ -12,6 +12,67 @@
   // Stale background snapshots must never overwrite a newer user action.
   let mutationEpoch=0, savePending=0, lastSnapshotMs=0, paletteStamp='';
   let queuedPaletteTarget=null;
+  // Only the question statements/options are prefetched, never answer keys or solutions.
+  // Preloading is read-only; all navigation and scoring remain VM-authoritative.
+  const questionCache=new Map(),savedChoices=new Map(),savedSeconds=new Map();
+  let preloadStarted=false;
+  function rememberQuestion(snap){
+    if(!snap||!Number.isInteger(Number(snap.current_index)))return;
+    const index=Number(snap.current_index);
+    if(snap.question)questionCache.set(index,snap.question);
+    savedChoices.set(index,snap.choice??null);
+    savedSeconds.set(index,Math.max(0,Number(snap.question_time_seconds)||0));
+  }
+  async function preloadQuestions(){
+    if(preloadStarted||!attemptId||state?.status!=='active'||!DrillAPI.mockQuestionCatalog)return;
+    preloadStarted=true;
+    try{
+      const result=await DrillAPI.mockQuestionCatalog(attemptId);
+      if(result.attempt_id!==attemptId||result.test_id!==state?.test_id||!Array.isArray(result.questions))return;
+      for(const q of result.questions){
+        if(q&&Number.isInteger(q.index)&&q.index>=0&&q.index<state.total&&
+           Array.isArray(q.options_html)&&q.options_html.length===5&&
+           typeof q.question_html==='string'&&typeof q.shared_passage_html==='string'&&
+           !Object.hasOwn(q,'correct_index')&&!Object.hasOwn(q,'solution_html'))questionCache.set(q.index,q);
+      }
+    }catch(_){/* A preload failure must never prevent normal, verified navigation. */}
+  }
+  function showImmediateQuestion(index,stagedAnswer){
+    if(!state||state.status!=='active'||!questionCache.has(index))return false;
+    const prev=state.current_index;
+    savedSeconds.set(prev,questionClockElapsed());
+    const statuses=[...(state.statuses||[])];
+    if(stagedAnswer){
+      savedChoices.set(prev,stagedAnswer.choice);
+      statuses[prev]=stagedAnswer.mark
+        ?(stagedAnswer.choice?'answered-marked':'marked')
+        :(stagedAnswer.choice?'answered':'not-answered');
+    }
+    if(statuses[index]==='not-visited')statuses[index]='not-answered';
+    state={...state,current_index:index,question:questionCache.get(index),
+      statuses,choice:savedChoices.get(index)??null,question_time_seconds:savedSeconds.get(index)||0};
+    render();tick();return true;
+  }
+  function applyServerMove(snap){
+    const sameQuestion=state?.status==='active'&&snap?.status==='active'&&
+      state.current_index===snap.current_index&&state.question?.id===snap.question?.id;
+    const locallySelected=sameQuestion?choice():null;
+    const previousSavedChoice=savedChoices.get(snap?.current_index)??null;
+    const locallyDirty=sameQuestion&&locallySelected!==previousSavedChoice;
+    recordActionSnapshot(snap);
+    if(sameQuestion){
+      // Do not rebuild the question DOM during a normal confirmation. Preserve
+      // a new local selection, but reconcile an old cached selection if another
+      // device has changed the server-owned answer in the meantime.
+      if(locallyDirty)lastChoice=locallySelected;
+      else{
+        const confirmed=snap.choice??null;
+        selectors('input[name=drill_option]',el=>{el.checked=Number(el.value)===Number(confirmed)&&confirmed!==null});
+        lastChoice=confirmed;
+      }
+      updatePalette();setQuestionClock();tick();
+    }else{render();tick();}
+  }
   let nextExpiryRefresh=0;
   let started=false, newAttempt=false;
   // A monotonic display anchor avoids jumps from delayed API replies or wall-clock edits.
@@ -69,12 +130,12 @@
     if(Number.isFinite(when))lastSnapshotMs=when;
     const changed=!state||snap.status!==state.status||snap.current_index!==state.current_index||
       snap.section_index!==state.section_index;
-    state=snap;offset=Date.parse(snap.server_now)-Date.now();
+    state=snap;rememberQuestion(snap);offset=Date.parse(snap.server_now)-Date.now();
     if(changed)render();else setQuestionClock();
     tick();return true;
   }
   function recordActionSnapshot(snap){
-    state=snap;const when=Date.parse(snap?.server_now||'');
+    state=snap;rememberQuestion(snap);const when=Date.parse(snap?.server_now||'');
     if(Number.isFinite(when))lastSnapshotMs=Math.max(lastSnapshotMs,when);
     offset=Date.parse(snap.server_now)-Date.now();
   }
@@ -211,7 +272,7 @@
     const list=create('div');list.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:16px 0';
     (state.statuses||[]).forEach((st,i)=>{const n=create('span','tipIcon numpan '+paletteClass(st),i+1);n.title='Question '+(i+1)+': '+st;list.append(n)});
     box.append(list);
-    box.append(create('p',null,'The VM sends only the requested question; it does not publish answer keys or the complete question bank.'));
+    box.append(create('p',null,'Question text and options may be preloaded for fast navigation; answer keys and solutions stay private until the mock ends.'));
     showModal('qpaper');
   }
   async function submitModal(){
@@ -346,11 +407,15 @@
     if(busy){queuedPaletteTarget=index;actionStatus('Processing your previous action…');return;}
     if(index===state.current_index)return;
     busy=true;mutationEpoch++;updateActionStatus('Opening question '+(index-sec.start+1)+'…');
+    const originalIndex=state.current_index;
+    // Display the cached destination without waiting for VM latency.
+    // A rejected/failed mutation is reconciled from PocketBase below.
+    showImmediateQuestion(index,null);
     try{
       await saveQueue.catch(()=>{});
       if(!state||state.status!=='active')return;
-      recordActionSnapshot(await DrillAPI.navigate(attemptId,index));
-      render();tick();
+      const response=await DrillAPI.navigate(attemptId,index);
+      applyServerMove(response);
     }catch(e){warn(e);await refresh(true)}
     finally{busy=false;actionStatus('');afterNavigation()}
   }
@@ -416,13 +481,16 @@
     if(busy){actionStatus('Processing your previous action…');return;}
     busy=true;mutationEpoch++;updateActionStatus(mark?'Marking question for review…':'Saving answer and opening next question…');
     selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=true);
+    const idx=state.current_index,chosen=choice()??lastChoice;
+    const target=Math.min(idx+1,state.total-1);
+    // One atomic VM request replaces the previous serial answer + advance calls.
+    // Cached source-only question content makes the transition visible immediately.
+    if(target!==idx)showImmediateQuestion(target,{choice:chosen,mark});
     try{
-      const idx=state.current_index;const chosen=choice()??lastChoice;
       await saveQueue.catch(()=>{});
-      if(state.status!=='active'||state.current_index!==idx)return;
-      recordActionSnapshot(await DrillAPI.answer(attemptId,idx,chosen,mark));
-      if(state.status!=='active'||state.current_index!==idx){render();return;}
-      recordActionSnapshot(await DrillAPI.advance(attemptId,idx));render();tick();
+      if(state.status!=='active')return;
+      const response=await DrillAPI.saveNext(attemptId,idx,chosen,mark);
+      applyServerMove(response);
     }catch(e){warn(e);await refresh(true)}
     finally{busy=false;actionStatus('');selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=false);afterNavigation()}
   }
@@ -477,7 +545,7 @@
   }
   function activate(){
     if(!started)configureExam();
-    showScreen('exam');render();tick();
+    showScreen('exam');render();tick();preloadQuestions();
     // A newly opened/resumed tab starts a fresh foreground observation. Do not
     // assign dormant time from an abandoned device to this question.
     const initialEpoch=mutationEpoch;
@@ -511,7 +579,7 @@
     if(!DrillAPI.auth()){location.replace('index.html?unlock=1');return}
     if(params.get('prepare')==='1'){prepareIntro();return}
     if(!attemptId){location.replace('mock-tests.html');return}
-    try{state=await DrillAPI.current(attemptId);offset=Date.parse(state.server_now)-Date.now();prepareResume()}
+    try{state=await DrillAPI.current(attemptId);rememberQuestion(state);offset=Date.parse(state.server_now)-Date.now();prepareResume()}
     catch(e){showScreen('instructions');const el=$('instructions-body');if(el)el.textContent='Could not load your secure mock test: '+e.message+' . Return to your practice hub and sign in again.';warn(e)}
   });
 })();
