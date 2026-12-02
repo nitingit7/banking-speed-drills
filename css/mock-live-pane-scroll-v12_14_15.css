@@ -1,0 +1,55 @@
+/* Banking Drill v12.14.15: MOCK-ONLY internal scrolling correction.
+   v12.14.10 disabled passage/question scrolling, which clipped long puzzles
+   and DI charts. Keep the exam shell, clock, palette headings, and bottom
+   action bar stationary. Only the content panes may scroll. */
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-reference,
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-response {
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+  -webkit-overflow-scrolling:touch!important;
+  scrollbar-width:auto!important;
+  scrollbar-color:#7894aa #edf3f7;
+  scrollbar-gutter:stable;
+  padding-bottom:56px!important;
+}
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-reference::-webkit-scrollbar,
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-response::-webkit-scrollbar,
+body.exam-page.mock-cbt-mode #rightDivision #num_panel_box::-webkit-scrollbar {
+  width:12px;
+}
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-reference::-webkit-scrollbar-thumb,
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-response::-webkit-scrollbar-thumb,
+body.exam-page.mock-cbt-mode #rightDivision #num_panel_box::-webkit-scrollbar-thumb {
+  background:#7894aa;border:3px solid #edf3f7;border-radius:8px;
+}
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-reference::-webkit-scrollbar-track,
+body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-response::-webkit-scrollbar-track,
+body.exam-page.mock-cbt-mode #rightDivision #num_panel_box::-webkit-scrollbar-track {
+  background:#edf3f7;
+}
+/* Keep the question-number list visibly scrollable in Firefox as well. */
+body.exam-page.mock-cbt-mode #rightDivision #num_panel_box {
+  scrollbar-width:auto!important;
+  scrollbar-color:#7894aa #edf3f7;
+}
+/* On narrow phones the stacked passage+question share one content scroller. */
+@media(max-width:767px){
+  body.exam-page.mock-cbt-mode #screen-exam #quesAnsContent .mock-cbt-layout {
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    overscroll-behavior-y:contain!important;
+    touch-action:pan-y!important;
+    -webkit-overflow-scrolling:touch!important;
+    scrollbar-width:auto!important;
+    scrollbar-color:#7894aa #edf3f7;
+    padding-bottom:56px!important;
+  }
+  body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-reference,
+  body.exam-page.mock-cbt-mode #screen-exam .mock-cbt-layout > .mock-cbt-response {
+    overflow:visible!important;
+    max-height:none!important;
+    padding-bottom:20px!important;
+  }
+}

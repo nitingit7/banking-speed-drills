@@ -706,6 +706,16 @@
     );
   }
 
+  function isInsideMockScrollPane(el) {
+    if (!document.body.classList.contains('mock-cbt-mode') || !el?.closest) return false;
+    return !!el.closest(
+      '#quesAnsContent .mock-cbt-reference, ' +
+      '#quesAnsContent .mock-cbt-response, ' +
+      '#quesAnsContent .mock-cbt-layout, ' +
+      '#rightDivision #num_panel_box'
+    );
+  }
+
   function setupWheelScrollLock() {
     // Desktop only: screen width > 900px
     window.addEventListener('wheel', function onExamWheel(e) {
@@ -716,12 +726,11 @@
       if (isInsideScrollableModal(e.target)) {
         return; // Instructions and Question Paper modal body are exempt
       }
-      // Mock v12.14.10: the LIVE exam is non-scrollable. Keep the numbered
-      // palette scrollable so every question remains reachable, but DO NOT
-      // exempt the passage, question or options from the wheel lock.
-      // Completed-attempt Analyse is exempt above via isExamScreenActive().
-      if (document.body.classList.contains('mock-cbt-mode') && e.target?.closest &&
-          e.target.closest('#num_panel_box')) return;
+      // Mock v12.14.15: keep the page and action bar fixed, but allow
+      // scrolling *within* the question, shared passage, and numbered palette.
+      // This is essential for long reasoning puzzles and DI charts. Regular
+      // Speed Drills still use the original wheel restrictions.
+      if (isInsideMockScrollPane(e.target)) return;
 
       e.preventDefault();
       showScrollDisabledBanner();
@@ -747,10 +756,10 @@
       if (window.innerWidth <= 900) return;
       if (!isExamScreenActive()) return;
       if (isInsideScrollableModal(e.target)) return;
-      // Only allow keyboard-scrolling the numbered palette in the live mock;
-      // completed Analyse and the Instruction/Question Paper modals are exempt.
-      if (document.body.classList.contains('mock-cbt-mode') && e.target?.closest &&
-          e.target.closest('#num_panel_box')) return;
+      // Focused mock question/passage/palette may use PageUp/PageDown/Space
+      // without moving the exam shell. Existing shortcuts remain restricted
+      // elsewhere, and the original Speed Drill behavior is unchanged.
+      if (isInsideMockScrollPane(e.target)) return;
 
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
