@@ -717,21 +717,22 @@
   }
 
   function setupWheelScrollLock() {
-    // Desktop only: screen width > 900px
+    // Mouse/trackpad wheel events and touch swipes are different browser inputs.
+    // Live MOCKS: prevent wheel-based pane/palette movement, but preserve
+    // real scrollbar-thumb dragging and phone touch scrolling. Do not touch
+    // Analyse, instructional modals, or the original Speed Drill logic.
     window.addEventListener('wheel', function onExamWheel(e) {
       if (!SECURITY.LOCK_WHEEL_SCROLL) return;
-      if (window.innerWidth <= 900) return; // Touch screens allow panel touch scrolling
       if (!isExamScreenActive()) return;
+      if (isInsideScrollableModal(e.target)) return;
 
-      if (isInsideScrollableModal(e.target)) {
-        return; // Instructions and Question Paper modal body are exempt
+      if (document.body.classList.contains('mock-cbt-mode')) {
+        if (document.body.classList.contains('bankdrills-analyse-mode')) return;
+        e.preventDefault();
+        return;
       }
-      // Mock v12.14.15: keep the page and action bar fixed, but allow
-      // scrolling *within* the question, shared passage, and numbered palette.
-      // This is essential for long reasoning puzzles and DI charts. Regular
-      // Speed Drills still use the original wheel restrictions.
-      if (isInsideMockScrollPane(e.target)) return;
-
+      // Legacy Speed Drills: retain their original desktop-only restriction.
+      if (window.innerWidth <= 900) return;
       e.preventDefault();
       showScrollDisabledBanner();
     }, { passive: false });
