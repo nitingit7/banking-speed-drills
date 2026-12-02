@@ -15,7 +15,16 @@
   // Only the question statements/options are prefetched, never answer keys or solutions.
   // Preloading is read-only; all navigation and scoring remain VM-authoritative.
   const questionCache=new Map(),savedChoices=new Map(),savedSeconds=new Map();
-  let preloadStarted=false;
+  // v12.14.13: the preload previously made ONE silent request. Any temporary
+  // error or delayed response permanently disabled the fast-navigation cache.
+  // Retry safely (read-only questions/options only), and expose timing/counts
+  // for troubleshooting without exposing answers, tokens or question content.
+  let preloadTask=null,preloadRetry=null,preloadFailures=0,preloadErrorsTotal=0,preloadLastError='',preloadLastMs=null;
+  let wantedTransition=null, lastMove={type:'none',cached:null,serverMs:null};
+  const preloadStats=()=>({status:preloadTask?'loading':questionCache.size>=Number(state?.total||Infinity)?'ready':preloadFailures?'retrying':'pending',
+    cached:questionCache.size,total:Number(state?.total||0),failures:preloadFailures,totalFailures:preloadErrorsTotal,lastMove,
+    lastRequestMs:preloadLastMs,lastError:preloadLastError});
+  window.BankingMockNavigationDiagnostics=()=>Object.freeze(preloadStats());
   function rememberQuestion(snap){
     if(!snap||!Number.isInteger(Number(snap.current_index)))return;
     const index=Number(snap.current_index);
@@ -23,19 +32,63 @@
     savedChoices.set(index,snap.choice??null);
     savedSeconds.set(index,Math.max(0,Number(snap.question_time_seconds)||0));
   }
-  async function preloadQuestions(){
-    if(preloadStarted||!attemptId||state?.status!=='active'||!DrillAPI.mockQuestionCatalog)return;
-    preloadStarted=true;
-    try{
-      const result=await DrillAPI.mockQuestionCatalog(attemptId);
-      if(result.attempt_id!==attemptId||result.test_id!==state?.test_id||!Array.isArray(result.questions))return;
+  function schedulePreloadRetry(){
+    if(preloadRetry||state?.status!=='active'||!DrillAPI.auth()?.token)return;
+    // A transient server/network issue should not permanently disable fast
+    // navigation, as happened on some larger provider-specific mocks.
+    const wait=Math.min(12000,500*Math.pow(2,Math.min(preloadFailures-1,5)));
+    preloadRetry=setTimeout(()=>{preloadRetry=null;preloadQuestions()},wait);
+  }
+  function preloadQuestions(){
+    if(!attemptId||state?.status!=='active'||!DrillAPI.mockQuestionCatalog)return Promise.resolve(false);
+    if(questionCache.size>=state.total)return Promise.resolve(true);
+    if(preloadTask)return preloadTask;
+    if(preloadRetry){clearTimeout(preloadRetry);preloadRetry=null;}
+    const startedAt=performance.now(),expectedId=attemptId,expectedTest=state.test_id;
+    preloadTask=(async()=>{
+      const result=await DrillAPI.mockQuestionCatalog(expectedId);
+      if(result.attempt_id!==expectedId||result.test_id!==expectedTest||
+         !Array.isArray(result.questions)||result.questions.length!==state.total)
+        throw Error('Question catalogue mismatch');
+      // Validate everything before adding anything to the live cache. Never
+      // accept an answer key or solution in the pre-exam catalogue.
+      const ready=new Map();
       for(const q of result.questions){
-        if(q&&Number.isInteger(q.index)&&q.index>=0&&q.index<state.total&&
-           Array.isArray(q.options_html)&&q.options_html.length===5&&
-           typeof q.question_html==='string'&&typeof q.shared_passage_html==='string'&&
-           !Object.hasOwn(q,'correct_index')&&!Object.hasOwn(q,'solution_html'))questionCache.set(q.index,q);
+        if(!q||!Number.isInteger(q.index)||q.index<0||q.index>=state.total||
+           ready.has(q.index)||!Array.isArray(q.options_html)||q.options_html.length!==5||
+           typeof q.question_html!=='string'||typeof q.shared_passage_html!=='string'||
+           Object.hasOwn(q,'correct_index')||Object.hasOwn(q,'solution_html')||
+           Object.hasOwn(q,'answer_key')||Object.hasOwn(q,'solutions'))
+          throw Error('Question catalogue contains invalid data');
+        ready.set(q.index,q);
       }
-    }catch(_){/* A preload failure must never prevent normal, verified navigation. */}
+      for(const [i,q] of ready)questionCache.set(i,q);
+      preloadFailures=0;preloadLastError='';preloadLastMs=Math.round(performance.now()-startedAt);
+      // If a user pressed Next while preload was still running, display the
+      // destination the moment the cache arrives, without waiting for the
+      // independent server navigation confirmation.
+      const pending=wantedTransition;
+      if(pending&&busy&&state?.status==='active'&&state.current_index===pending.from&&
+         questionCache.has(pending.index)){
+        if(showImmediateQuestion(pending.index,pending.stagedAnswer)){wantedTransition=null;lastMove={...lastMove,cached:true};}
+      }
+      return true;
+    })().catch(err=>{
+      preloadFailures++;preloadErrorsTotal++;preloadLastError=String(err?.message||err).slice(0,120);
+      preloadLastMs=Math.round(performance.now()-startedAt);
+      schedulePreloadRetry();return false;
+    }).finally(()=>{preloadTask=null});
+    return preloadTask;
+  }
+  function previewTransition(index,stagedAnswer,type){
+    const from=state?.current_index;
+    if(showImmediateQuestion(index,stagedAnswer)){wantedTransition=null;lastMove={type,cached:true,serverMs:null};return true;}
+    lastMove={type,cached:false,serverMs:null};
+    wantedTransition={index,from,stagedAnswer};
+    // Restart/attach to the failed or in-flight preload without blocking the
+    // authoritative POST request and without spinning extra requests.
+    if(!preloadTask)preloadQuestions();
+    return false;
   }
   function showImmediateQuestion(index,stagedAnswer){
     if(!state||state.status!=='active'||!questionCache.has(index))return false;
@@ -246,6 +299,7 @@
   }
   function prepareResume(){
     if(!state||state.status!=='active'){activate();return}
+    preloadQuestions(); // Warm while reading instructions; no answer keys or solutions.
     applyIdentity();setDuration();
     makeInstructionSummary({mode:state.mode,title:state.test_title,seconds:state.seconds_per_question,count:state.total,counts:state.subject_counts,subject_seconds:Object.fromEntries((state.sections||[]).map(s=>[s.subject,s.seconds_per_question]))},true);
     const b=$('readylink');b.textContent='Resume mock';
@@ -410,13 +464,15 @@
     const originalIndex=state.current_index;
     // Display the cached destination without waiting for VM latency.
     // A rejected/failed mutation is reconciled from PocketBase below.
-    showImmediateQuestion(index,null);
+    previewTransition(index,null,'palette');
+    const startedAt=performance.now();
     try{
       await saveQueue.catch(()=>{});
       if(!state||state.status!=='active')return;
       const response=await DrillAPI.navigate(attemptId,index);
-      applyServerMove(response);
-    }catch(e){warn(e);await refresh(true)}
+      lastMove={...lastMove,serverMs:Math.round(performance.now()-startedAt)};
+      wantedTransition=null;applyServerMove(response);
+    }catch(e){wantedTransition=null;warn(e);await refresh(true)}
     finally{busy=false;actionStatus('');afterNavigation()}
   }
   function makeAnswerOption(value,i){
@@ -485,13 +541,18 @@
     const target=Math.min(idx+1,state.total-1);
     // One atomic VM request replaces the previous serial answer + advance calls.
     // Cached source-only question content makes the transition visible immediately.
-    if(target!==idx)showImmediateQuestion(target,{choice:chosen,mark});
+    if(target!==idx)previewTransition(target,{choice:chosen,mark},mark?'review-next':'save-next');
+    const startedAt=performance.now();
     try{
       await saveQueue.catch(()=>{});
       if(state.status!=='active')return;
       const response=await DrillAPI.saveNext(attemptId,idx,chosen,mark);
-      applyServerMove(response);
-    }catch(e){warn(e);await refresh(true)}
+      lastMove={...lastMove,serverMs:Math.round(performance.now()-startedAt)};
+      // An action may finish before the catalogue is ready. Preserve its
+      // confirmed selection so a later cache hit restores it correctly.
+      if(response?.status==='active'||response?.status==='completed')savedChoices.set(idx,chosen);
+      wantedTransition=null;applyServerMove(response);
+    }catch(e){wantedTransition=null;warn(e);await refresh(true)}
     finally{busy=false;actionStatus('');selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=false);afterNavigation()}
   }
   async function refresh(force=false){
