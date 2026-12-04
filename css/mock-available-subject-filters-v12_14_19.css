@@ -1,0 +1,7 @@
+/* v12.14.19 — Filters for AVAILABLE mock tests only. Existing saved filters unchanged.
+   Shares their visual language without changing the exam, catalogue cards or tabs. */
+.mock-library .mock-available-controls{display:flex;flex-wrap:wrap;gap:9px;margin:-5px 0 18px;}
+.mock-library .mock-available-filter{border:1px solid #c9d9e7;background:#f8fbff;color:#20577e;border-radius:9px;padding:10px 15px;font:700 14px/1.35 Arial,sans-serif;cursor:pointer;}
+.mock-library .mock-available-filter.active{border-color:#198cc9;color:#085a84;background:#e3f3ff;}
+.mock-library .mock-available-filter:focus-visible{outline:3px solid #2c8ccc;outline-offset:2px;}
+@media(max-width:600px){.mock-library .mock-available-filter{font-size:13px;padding:9px 12px;}}

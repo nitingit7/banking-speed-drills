@@ -1,5 +1,5 @@
 (function(){'use strict';
- const $=id=>document.getElementById(id),api=DrillAPI,esc=s=>String(s||''),panel=$('mock-message');let tests=[],attempts=[],category='sectional',savedSubject='all',savedPage=1,savedSerial=0;
+ const $=id=>document.getElementById(id),api=DrillAPI,esc=s=>String(s||''),panel=$('mock-message');let tests=[],attempts=[],category='sectional',availableSubject='all',savedSubject='all',savedPage=1,savedSerial=0;
  function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
  function msg(s){panel.textContent=s;panel.hidden=!s;}
  function link(text,href,cls){const a=el('a',cls||'mock-action',text);a.href=href;return a;}
@@ -10,9 +10,40 @@
    return attempts.filter(a=>a.mock_test_id===testId)
      .sort((a,b)=>Date.parse(b.started_at||'')-Date.parse(a.started_at||''));
  }
+ function availableSubjectGroup(subject){
+   const text=String(subject||'').trim().toLowerCase();
+   if(/quantitative|numerical|mathematics|arithmetic/.test(text))return 'quant';
+   if(/reasoning|logical reasoning/.test(text))return 'reasoning';
+   if(/english/.test(text))return 'english';
+   return '';
+ }
+ function availableTestMatchesSubject(test,selected){
+   if(selected==='all')return true;
+   const fields=[test.subject];
+   // If a future catalogue exposes multiple section subjects, honour them without
+   // inferring categories from free-form test titles or changing source data.
+   if(Array.isArray(test.sections))for(const s of test.sections)fields.push(typeof s==='string'?s:(s&&s.subject));
+   return fields.some(subject=>{
+     if(typeof subject!=='string')return false;
+     if(availableSubjectGroup(subject)===selected)return true;
+     // Supports a combined subject field such as 'Quantitative Aptitude / English'.
+     return subject.split(/[,;/|&]+/).some(part=>availableSubjectGroup(part)===selected);
+   });
+ }
+ function drawAvailableFilter(){
+   document.querySelectorAll('[data-available-subject]').forEach(button=>{
+     const selected=button.dataset.availableSubject===availableSubject;
+     button.classList.toggle('active',selected);
+     button.setAttribute('aria-pressed',String(selected));
+   });
+ }
  function drawTests(){const box=$('mock-catalogue');box.replaceChildren();
-  const list=tests.filter(x=>x.category===category);
-  if(!list.length){box.append(el('p','mock-empty',category==='full'?'No full mock tests have been uploaded yet. This section is ready for future full mock-test JSON files.':'No sectional mock tests available yet.'));return;}
+  const categoryTests=tests.filter(x=>x.category===category);
+  const list=categoryTests.filter(x=>availableTestMatchesSubject(x,availableSubject));
+  if(!list.length){
+    const message=categoryTests.length?(availableSubject==='all'?'No mock tests are currently available.':'No '+({quant:'Quantitative Aptitude',reasoning:'Reasoning',english:'English'}[availableSubject]||'matching')+' mock tests are available in this category.'):(category==='full'?'No full mock tests have been uploaded yet. This section is ready for future full mock-test JSON files.':'No sectional mock tests available yet.');
+    box.append(el('p','mock-empty',message));return;
+  }
   for(const t of list){const card=el('article','mock-test-card');const details=el('div','mock-test-info');
     details.append(el('strong','',sourceTitle(t)),el('p','mock-card-meta',t.exam+' · '+t.subject+' · '+t.language),
       el('p','mock-card-meta',t.total_questions+' questions · '+displayTime(t.duration_seconds)+' · '+t.maximum_marks+' marks'));
@@ -96,6 +127,10 @@
  $('mock-saved-next').addEventListener('click',()=>{if(!$('mock-saved-next').disabled)loadSaved(savedPage+1)});
  $('btn-unlock').onclick=()=>{if(api.auth()){if(confirm('Sign out this device? Your VM history remains saved.')){api.signOut();location.href='index.html?unlock=1'}}else location.href='index.html?unlock=1'};
  document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;document.querySelectorAll('[data-category]').forEach(c=>c.classList.toggle('active',c===b));drawTests()}));
+ document.querySelectorAll('[data-available-subject]').forEach(button=>button.addEventListener('click',()=>{
+   availableSubject=button.dataset.availableSubject;
+   drawAvailableFilter();drawTests();
+ }));
  async function load(){if(!api.auth()){msg('Sign in through Speed Drills to access your private mock tests.');
    const a=link('Sign in','index.html?unlock=1');panel.append(document.createTextNode(' '),a);$('mock-catalogue').append(el('p','mock-empty','Sign in to view available tests.'));return;}
    $('connection-state').textContent=api.auth().displayName||'Connected';
