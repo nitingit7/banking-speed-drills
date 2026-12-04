@@ -1,0 +1,12 @@
+/* v12.14.18 — Saved mock questions ONLY; no exam, palette or Speed Drill changes. */
+#mock-saved-section .mock-saved-controls{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0 14px;}
+#mock-saved-section .mock-saved-filter{border:1px solid #c9d9e7;background:#f8fbff;color:#20577e;border-radius:9px;padding:10px 15px;font:700 14px/1.35 Arial,sans-serif;cursor:pointer;}
+#mock-saved-section .mock-saved-filter.active{border-color:#198cc9;color:#085a84;background:#e3f3ff;}
+#mock-saved-section .mock-saved-filter:focus-visible,
+#mock-saved-section .mock-saved-page-button:focus-visible{outline:3px solid #2c8ccc;outline-offset:2px;}
+#mock-saved-section .mock-saved-feedback{font:13px/1.5 Arial,sans-serif;color:#637f99;margin:0 0 14px;min-height:20px;}
+#mock-saved-section .mock-saved-pagination{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:15px;margin:18px 0 0;}
+#mock-saved-section .mock-saved-page-button{border:1px solid #bfd6e7;border-radius:7px;background:#f1f9ff;color:#155b88;padding:10px 16px;font:700 14px Arial,sans-serif;cursor:pointer;}
+#mock-saved-section .mock-saved-page-button:disabled{opacity:.45;cursor:default;}
+#mock-saved-section #mock-saved-page-info{font:700 13px Arial,sans-serif;color:#385b76;min-width:95px;text-align:center;}
+@media(max-width:600px){#mock-saved-section .mock-saved-filter{font-size:13px;padding:9px 12px;}#mock-saved-section .mock-saved-pagination{gap:10px;}}
