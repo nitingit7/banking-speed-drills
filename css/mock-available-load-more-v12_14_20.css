@@ -1,0 +1,9 @@
+/* v12.14.20: Available mock tests only. Load 10 matching cards per click.
+   Saved mock question paging and exam interfaces are unchanged. */
+.mock-library .mock-available-pagination{display:flex;flex-direction:column;align-items:center;gap:12px;margin:20px 0 0;}
+.mock-library .mock-available-count{font:500 13px/1.5 Arial,Helvetica,sans-serif;color:#5c7488;text-align:center;}
+.mock-library .mock-available-more{appearance:none;border:1px solid #137fb3;background:#167fac;color:#fff;border-radius:8px;min-width:150px;padding:12px 25px;font:700 15px/1.3 Arial,Helvetica,sans-serif;cursor:pointer;}
+.mock-library .mock-available-more:hover{background:#0f678e;}
+.mock-library .mock-available-more:focus-visible{outline:3px solid #145f9a;outline-offset:3px;}
+.mock-library .mock-available-more[hidden]{display:none!important;}
+@media(max-width:600px){.mock-library .mock-available-more{width:100%;}}

@@ -1,5 +1,5 @@
 (function(){'use strict';
- const $=id=>document.getElementById(id),api=DrillAPI,esc=s=>String(s||''),panel=$('mock-message');let tests=[],attempts=[],category='sectional',availableSubject='all',savedSubject='all',savedPage=1,savedSerial=0;
+ const $=id=>document.getElementById(id),api=DrillAPI,esc=s=>String(s||''),panel=$('mock-message');let tests=[],attempts=[],category='sectional',availableSubject='all',availableVisible=10,savedSubject='all',savedPage=1,savedSerial=0;
  function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
  function msg(s){panel.textContent=s;panel.hidden=!s;}
  function link(text,href,cls){const a=el('a',cls||'mock-action',text);a.href=href;return a;}
@@ -38,13 +38,19 @@
    });
  }
  function drawTests(){const box=$('mock-catalogue');box.replaceChildren();
+  const more=$('mock-available-more'),count=$('mock-available-count');
   const categoryTests=tests.filter(x=>x.category===category);
   const list=categoryTests.filter(x=>availableTestMatchesSubject(x,availableSubject));
+  // Paginate AFTER both filters. Keep catalogue order and existing per-test actions.
+  const visible=list.slice(0,availableVisible);
+  count.textContent=list.length?'Showing '+visible.length+' of '+list.length+' mock test'+(list.length===1?'':'s'):'';
+  more.hidden=visible.length>=list.length;
+  more.disabled=more.hidden;
   if(!list.length){
     const message=categoryTests.length?(availableSubject==='all'?'No mock tests are currently available.':'No '+({quant:'Quantitative Aptitude',reasoning:'Reasoning',english:'English'}[availableSubject]||'matching')+' mock tests are available in this category.'):(category==='full'?'No full mock tests have been uploaded yet. This section is ready for future full mock-test JSON files.':'No sectional mock tests available yet.');
     box.append(el('p','mock-empty',message));return;
   }
-  for(const t of list){const card=el('article','mock-test-card');const details=el('div','mock-test-info');
+  for(const t of visible){const card=el('article','mock-test-card');const details=el('div','mock-test-info');
     details.append(el('strong','',sourceTitle(t)),el('p','mock-card-meta',t.exam+' · '+t.subject+' · '+t.language),
       el('p','mock-card-meta',t.total_questions+' questions · '+displayTime(t.duration_seconds)+' · '+t.maximum_marks+' marks'));
     const past=newestAttemptFor(t.id);
@@ -125,11 +131,12 @@
  }));
  $('mock-saved-prev').addEventListener('click',()=>{if(savedPage>1)loadSaved(savedPage-1)});
  $('mock-saved-next').addEventListener('click',()=>{if(!$('mock-saved-next').disabled)loadSaved(savedPage+1)});
+ $('mock-available-more').addEventListener('click',()=>{if(!$('mock-available-more').disabled){availableVisible+=10;drawTests();}});
  $('btn-unlock').onclick=()=>{if(api.auth()){if(confirm('Sign out this device? Your VM history remains saved.')){api.signOut();location.href='index.html?unlock=1'}}else location.href='index.html?unlock=1'};
- document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;document.querySelectorAll('[data-category]').forEach(c=>c.classList.toggle('active',c===b));drawTests()}));
+ document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;availableVisible=10;document.querySelectorAll('[data-category]').forEach(c=>c.classList.toggle('active',c===b));drawTests()}));
  document.querySelectorAll('[data-available-subject]').forEach(button=>button.addEventListener('click',()=>{
    availableSubject=button.dataset.availableSubject;
-   drawAvailableFilter();drawTests();
+   availableVisible=10;drawAvailableFilter();drawTests();
  }));
  async function load(){if(!api.auth()){msg('Sign in through Speed Drills to access your private mock tests.');
    const a=link('Sign in','index.html?unlock=1');panel.append(document.createTextNode(' '),a);$('mock-catalogue').append(el('p','mock-empty','Sign in to view available tests.'));return;}
