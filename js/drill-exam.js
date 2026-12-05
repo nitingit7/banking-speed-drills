@@ -338,15 +338,28 @@
     }
     setQuestionClock();
     host.replaceChildren();
-    const question=create('div','textHighlighter drill-text-question',q.question_text||q.text||'Question unavailable.');
-    question.style.cssText='width:98%;margin-left:5px;font-family:Arial,verdana,helvetica,sans-serif;padding-bottom:10px;padding-top:10px';host.append(question);
+    const parsed=window.BDDrillContext?.parse(q.question_text||q.text||'');
+    host.classList.toggle('bd-speed-split',!!parsed);
+    let questionParent=host;
+    let contextPane=null;
+    if(parsed){
+      contextPane=create('section','bd-speed-context-pane');
+      contextPane.setAttribute('aria-label','Shared puzzle or DI information');
+      contextPane.append(create('div','bd-speed-context-title','Directions / Shared Information'));
+      contextPane.append(create('div','bd-speed-context-copy',parsed.context));
+      questionParent=create('section','bd-speed-question-pane');
+      questionParent.setAttribute('aria-label','Current question and answer options');
+      host.append(contextPane,questionParent);
+    }
+    const question=create('div','textHighlighter drill-text-question',parsed?parsed.question:(q.question_text||q.text||'Question unavailable.'));
+    question.style.cssText='width:98%;margin-left:5px;font-family:Arial,verdana,helvetica,sans-serif;padding-bottom:10px;padding-top:10px';questionParent.append(question);
     const imgData=q.question_image_data||'';
     if(/^data:image\/(png|jpeg|webp|gif);base64,/.test(imgData)){
-      const image=create('img','drill-question-image');image.src=imgData;image.alt='Question image';host.append(image);
+      const image=create('img','drill-question-image');image.src=imgData;image.alt='Question image';(parsed&&!parsed.imageRight?contextPane:questionParent).append(image);
       image.addEventListener('click',()=>{const modal=$('modal-image-lightbox');const zoom=$('lightbox-img');if(modal&&zoom){zoom.src=imgData;showModal('image-lightbox')}});
     }
     const choices=create('div','removeAria');choices.style.cssText='width:100%;font-family:Arial,verdana,helvetica,sans-serif;margin-top:5px';choices.setAttribute('role','radiogroup');
-    const wrap=create('div');for(let i=0;i<(q.options||[]).length;i++)wrap.append(makeAnswerOption(q.options[i],i));choices.append(wrap);host.append(choices);
+    const wrap=create('div');for(let i=0;i<(q.options||[]).length;i++)wrap.append(makeAnswerOption(q.options[i],i));choices.append(wrap);questionParent.append(choices);
     lastChoice=state.choice??null;
     updateSectionChrome();updatePalette();
     const title=$('exam_name_h1');if(title)title.textContent='BANKING SPEED DRILL';

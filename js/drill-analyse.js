@@ -105,7 +105,10 @@
     }
     const q=data.review[index],reAnswer=practice?tries.get(index):null;
     const origSelected=q.selected===null||q.selected===undefined||q.selected===''?null:Number(q.selected);
-    const qData={question:q.question_text||'',options:q.options||[],correct:Number(q.correct_index),marks:1,negative:.25,explanation:''};
+    const parsed=window.BDDrillContext?.parse(q.question_text||'');
+    const qData={question:parsed?'<div class="bd-speed-question-text">'+window.BDDrillContext.escapeHtml(parsed.question)+'</div>':(q.question_text||''),
+      passage:parsed?'<div class="bd-speed-context-text">'+window.BDDrillContext.escapeHtml(parsed.context)+'</div>':'',
+      options:q.options||[],correct:Number(q.correct_index),marks:1,negative:.25,explanation:''};
     const qState={selectedOption:practice?null:origSelected,status:practice?'not-answered':(origSelected?'answered':'not-answered'),timeSpent:0};
     window.SHOW_QUESTION_NO_LABEL=true;
     try{
@@ -132,6 +135,7 @@
     }
     const host=$('quesAnsContent');
     if(host){
+      const detailHost=parsed?(host.querySelector('.question-panel-split')||host):host;
       // Source ID is intentionally revealed only in completed-attempt Analyse.
       // Do not derive it from the current number or expose it during an exam.
       const sourceRef=typeof q.source_ref==='string'?q.source_ref.trim():'';
@@ -186,31 +190,34 @@
       sourceBox.append(details);
       const bookmarkFeedback=create('div','analyse-bookmark-error');bookmarkFeedback.id='bookmark-error';
       bookmarkFeedback.setAttribute('role','alert');sourceBox.append(bookmarkFeedback);
-      host.insertBefore(sourceBox,host.firstChild);
+      detailHost.insertBefore(sourceBox,detailHost.firstChild);
       const qi=create('div');addImg(q.question_image_data,'Question image',qi);
-      if(qi.childElementCount)host.insertBefore(qi,host.children[1]||null);
+      if(qi.childElementCount){
+        const imageHost=parsed&&!parsed.imageRight?(host.querySelector('.groupInstructionsContextBlk')||host):detailHost;
+        imageHost.insertBefore(qi, imageHost===detailHost?(imageHost.children[1]||null):null);
+      }
       if(!practice||reAnswer){
         if(String(q.answer_note||'').trim()){
           const box=create('div','solution-box');box.append(create('div','solution-title','Solution from source PDF'));
-          box.append(create('div','solution-content source-solution-text',q.answer_note));host.append(box);
+          box.append(create('div','solution-content source-solution-text',q.answer_note));detailHost.append(box);
         }
         if(q.answer_image_data){
           const box=create('div','solution-box');box.append(create('div','solution-title','Solution from source PDF'));
-          addImg(q.answer_image_data,'Original PDF worked solution',box);host.append(box);
+          addImg(q.answer_image_data,'Original PDF worked solution',box);detailHost.append(box);
         }else if(!String(q.answer_note||'').trim()){
           const box=create('div','solution-box');box.append(create('div','solution-title','Solution'));
           box.append(create('div','solution-content','No solution available for this question.'));
-          host.append(box);
+          detailHost.append(box);
         }
         const answer=create('div','solution-box');answer.append(create('div','solution-title',practice?'Re-attempt feedback':'Answer Review'));
         const info=practice
           ? (reAnswer.isCorrect?'Correct!':'Incorrect.')+' Your practice choice: Option '+reAnswer.selectedOption+' · Correct: Option '+q.correct_index
           : 'Your original answer: '+(origSelected?'Option '+origSelected:'Unattempted')+' · Correct: Option '+q.correct_index;
-        answer.append(create('div','solution-content',info));host.append(answer);
+        answer.append(create('div','solution-content',info));detailHost.append(answer);
       }else{
         const instruction=create('div','solution-box');instruction.append(create('div','solution-title','Re-attempt mode'));
         instruction.append(create('div','solution-content','Select an option to check your answer. Original and correct options are hidden until you answer.'));
-        host.append(instruction);
+        detailHost.append(instruction);
         host.querySelectorAll('input[name="answers"]').forEach(input=>{
           input.disabled=false;input.addEventListener('change',()=>answerPractice(input.value));
         });
@@ -302,7 +309,7 @@
   function showQuestionPaper(){
     const modal=$('modal-qpaper'),body=$('modal-qpaper-body');
     if(body){body.replaceChildren();for(const [i,q] of data.review.entries()){
-      body.append(create('p',null,'Q'+(i+1)+'. '+(q.question_text||'')+' ['+originalStatus(q)+']'));
+      body.append(create('p',null,'Q'+(i+1)+'. '+(window.BDDrillContext?.readable(q.question_text)||q.question_text||'')+' ['+originalStatus(q)+']'));
     }}if(modal)modal.style.display='flex';
   }
   async function init(){

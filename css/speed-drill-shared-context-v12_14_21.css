@@ -1,0 +1,70 @@
+/* Banking Speed Drills v12.14.21 — opt-in two-column puzzle/DI question.
+   Does NOT alter untagged questions or Mock Test module. */
+body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.Ans_Area.bd-speed-split {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  height: calc(100% - 32px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > .bd-speed-context-pane,
+body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > .bd-speed-question-pane {
+  width: 50% !important;
+  max-width: 50% !important;
+  flex: 1 1 50% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+  overflow-x: auto !important;
+  overflow-y: scroll !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin !important;
+  scrollbar-color: #8b95b8 #f4f4f4;
+  padding: 12px 16px 36px !important;
+  background: #fff;
+}
+body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > .bd-speed-context-pane {
+  border-right: 1px solid #b9c8d2;
+}
+body.exam-page:not(.mock-cbt-mode) #screen-exam .bd-speed-context-pane .bd-speed-context-copy,
+body.exam-page:not(.mock-cbt-mode) #screen-exam .bd-speed-question-pane .drill-text-question {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}
+body.exam-page:not(.mock-cbt-mode) #screen-exam .bd-speed-context-title {
+  margin-bottom: 9px;
+  padding-bottom: 7px;
+  color: #3d4d5c;
+  font-weight: 700;
+  font-size: 14px;
+  border-bottom: 1px solid #e3e9ed;
+}
+body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > :is(.bd-speed-context-pane,.bd-speed-question-pane)::-webkit-scrollbar { width: 12px; }
+body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > :is(.bd-speed-context-pane,.bd-speed-question-pane)::-webkit-scrollbar-track { background: #f4f4f4; }
+body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > :is(.bd-speed-context-pane,.bd-speed-question-pane)::-webkit-scrollbar-thumb { background: #8b95b8; border-radius: 5px; border: 2px solid #f4f4f4; }
+/* Analyse uses the existing passage-aware renderer. Equal 50/50 columns. */
+body.exam-page.bankdrills-analyse-mode #screen-exam .leftDiv.has-passage #quesAnsContent.Ans_Area {
+  --split-left: 50% !important;
+}
+body.exam-page.bankdrills-analyse-mode .bd-speed-context-text,
+body.exam-page.bankdrills-analyse-mode .bd-speed-question-text { white-space: pre-wrap !important; }
+@media(max-width:767px){
+  body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.Ans_Area.bd-speed-split {
+    display:block!important;overflow-y:auto!important;overflow-x:hidden!important;
+    -webkit-overflow-scrolling:touch;
+  }
+  body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > .bd-speed-context-pane,
+  body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > .bd-speed-question-pane {
+    display:block!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;height:auto!important;min-height:0!important;
+    overflow:visible!important;flex:none!important;padding:12px 10px 22px!important;
+  }
+  body.exam-page:not(.mock-cbt-mode) #screen-exam #quesAnsContent.bd-speed-split > .bd-speed-context-pane {
+    border-right:0;border-bottom:1px solid #b9c8d2;
+  }
+}
