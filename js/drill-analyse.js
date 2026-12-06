@@ -197,14 +197,20 @@
         imageHost.insertBefore(qi, imageHost===detailHost?(imageHost.children[1]||null):null);
       }
       if(!practice||reAnswer){
-        if(String(q.answer_note||'').trim()){
-          const box=create('div','solution-box');box.append(create('div','solution-title','Solution from source PDF'));
-          box.append(create('div','solution-content source-solution-text',q.answer_note));detailHost.append(box);
-        }
+        // Preserve the original source answer in one solution area. For
+        // puzzle/DI records, answer_image_data is the source final arrangement:
+        // show it BEFORE the short answer_note, in the right-hand question pane.
+        // Untagged existing questions use the same image-first order.
+        const note=String(q.answer_note||'');
+        const solution=create('div','solution-box');
+        solution.append(create('div','solution-title','Solution from source PDF'));
         if(q.answer_image_data){
-          const box=create('div','solution-box');box.append(create('div','solution-title','Solution from source PDF'));
-          addImg(q.answer_image_data,'Original PDF worked solution',box);detailHost.append(box);
-        }else if(!String(q.answer_note||'').trim()){
+          addImg(q.answer_image_data,'Original source final arrangement or worked solution',solution);
+        }
+        if(note.trim())solution.append(create('div','solution-content source-solution-text',note));
+        if(solution.childElementCount>1){
+          detailHost.append(solution);
+        }else{
           const box=create('div','solution-box');box.append(create('div','solution-title','Solution'));
           box.append(create('div','solution-content','No solution available for this question.'));
           detailHost.append(box);
