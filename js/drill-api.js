@@ -43,6 +43,9 @@ window.DrillAPI = (() => {
     answer:(id,index,choice,mark_for_review=false)=>request('/api/bankdrills/attempts/'+encodeURIComponent(id)+'/answer',{method:'POST',body:{index,choice,mark_for_review}}),
     navigate:(id,index)=>request('/api/bankdrills/attempts/'+encodeURIComponent(id)+'/navigate',{method:'POST',body:{index}}),
     advance:(id,index)=>request('/api/bankdrills/attempts/'+encodeURIComponent(id)+'/advance',{method:'POST',body:{index}}),
+    // A single server transaction both saves the answer and moves forward.
+    // Deploy the guarded v12.14.25 backend route BEFORE this frontend.
+    saveAndAdvance:(id,index,choice,mark_for_review=false)=>request('/api/bankdrills/attempts/'+encodeURIComponent(id)+'/save-and-advance',{method:'POST',body:{index,choice,mark_for_review}}),
     submit:(id,section_index=null)=>request('/api/bankdrills/attempts/'+encodeURIComponent(id)+'/submit',{method:'POST',body:{section_index}}),
     heartbeat:(id,visible=true,resuming=false)=>request('/api/bankdrills/attempts/'+encodeURIComponent(id)+'/heartbeat',{method:'POST',body:{visible,resuming},keepalive:visible===false}),
     result:(id)=>request('/api/bankdrills/attempts/'+encodeURIComponent(id)+'/result')

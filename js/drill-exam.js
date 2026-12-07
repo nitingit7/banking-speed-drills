@@ -10,6 +10,14 @@
   let busy=false,refreshing=false,saveQueue=Promise.resolve(),lastChoice=null;
   let nextExpiryRefresh=0;
   let started=false, newAttempt=false;
+  // Only the question/right pane changes within one unchanged puzzle/DI group.
+  // Keeping the actual left DOM/image mounted prevents repeated Base64 decoding
+  // and unnecessary layout work while advancing through the five follow-ups.
+  let mountedShared=null;
+  function sharedGroupId(ref){
+    const match=/^(.+\.pdf#Q\d+),[1-5]$/i.exec(String(ref||''));
+    return match?match[1]:null;
+  }
   // A monotonic display anchor avoids jumps from delayed API replies or wall-clock edits.
   // VM deadlines remain authoritative; this changes only the displayed countdown.
   let mainClockAnchor=null;
@@ -337,24 +345,43 @@
       hdr.append(qt);
     }
     setQuestionClock();
-    host.replaceChildren();
     const parsed=window.BDDrillContext?.parse(q.question_text||q.text||'');
+    const imgData=q.question_image_data||'';
+    const validImage=/^data:image\/(png|jpeg|webp|gif);base64,/.test(imgData);
+    const leftImage=parsed&&!parsed.imageRight&&validImage?imgData:'';
+    const group=sharedGroupId(q.source_ref);
+    const reuse=!!(parsed&&mountedShared&&mountedShared.host===host&&
+      mountedShared.context===parsed.context&&mountedShared.leftImage===leftImage&&
+      mountedShared.group===group&&mountedShared.contextPane.isConnected&&
+      mountedShared.questionPane.isConnected);
     host.classList.toggle('bd-speed-split',!!parsed);
     let questionParent=host;
     let contextPane=null;
     if(parsed){
-      contextPane=create('section','bd-speed-context-pane');
-      contextPane.setAttribute('aria-label','Shared puzzle or DI information');
-      contextPane.append(create('div','bd-speed-context-title','Directions / Shared Information'));
-      contextPane.append(create('div','bd-speed-context-copy',parsed.context));
-      questionParent=create('section','bd-speed-question-pane');
-      questionParent.setAttribute('aria-label','Current question and answer options');
-      host.append(contextPane,questionParent);
+      if(reuse){
+        // Preserve scroll position, image element, its decoded bitmap and
+        // lightbox handler. Only change the current question and answer options.
+        contextPane=mountedShared.contextPane;
+        questionParent=mountedShared.questionPane;
+        questionParent.replaceChildren();
+      }else{
+        host.replaceChildren();
+        contextPane=create('section','bd-speed-context-pane');
+        contextPane.setAttribute('aria-label','Shared puzzle or DI information');
+        contextPane.append(create('div','bd-speed-context-title','Directions / Shared Information'));
+        contextPane.append(create('div','bd-speed-context-copy',parsed.context));
+        questionParent=create('section','bd-speed-question-pane');
+        questionParent.setAttribute('aria-label','Current question and answer options');
+        host.append(contextPane,questionParent);
+      }
+      mountedShared={host,context:parsed.context,leftImage,group,contextPane,questionPane:questionParent};
+    }else{
+      host.replaceChildren();
+      mountedShared=null;
     }
     const question=create('div','textHighlighter drill-text-question',parsed?parsed.question:(q.question_text||q.text||'Question unavailable.'));
     question.style.cssText='width:98%;margin-left:5px;font-family:Arial,verdana,helvetica,sans-serif;padding-bottom:10px;padding-top:10px';questionParent.append(question);
-    const imgData=q.question_image_data||'';
-    if(/^data:image\/(png|jpeg|webp|gif);base64,/.test(imgData)){
+    if(validImage&&(!parsed||parsed.imageRight||!reuse)){
       const image=create('img','drill-question-image');image.src=imgData;image.alt='Question image';(parsed&&!parsed.imageRight?contextPane:questionParent).append(image);
       image.addEventListener('click',()=>{const modal=$('modal-image-lightbox');const zoom=$('lightbox-img');if(modal&&zoom){zoom.src=imgData;showModal('image-lightbox')}});
     }
@@ -384,9 +411,10 @@
       const idx=state.current_index;const chosen=choice()??lastChoice;
       await saveQueue.catch(()=>{});
       if(state.status!=='active'||state.current_index!==idx)return;
-      state=await DrillAPI.answer(attemptId,idx,chosen,mark);
-      if(state.status!=='active'||state.current_index!==idx){render();return}
-      state=await DrillAPI.advance(attemptId,idx);offset=Date.parse(state.server_now)-Date.now();render();
+      // Server commits answer + navigation in one transaction. A stale
+      // response never causes a second/duplicate advance; catch refreshes VM state.
+      state=await DrillAPI.saveAndAdvance(attemptId,idx,chosen,mark);
+      offset=Date.parse(state.server_now)-Date.now();render();tick();
     }catch(e){warn(e);await refresh()}
     finally{busy=false;selectors('#savenext,#underreview,#savenextMbl,#underreviewMbl',b=>b.disabled=false)}
   }
